@@ -810,3 +810,20 @@ current rather than two.
   tenant export of the live AxiomEHR page — labels, order, control types and
   required markers only. **No value, name or ID from that export is in this
   repo**, and it must stay that way.
+
+## Age-based due date rules and stop conditions (2026-12-01)
+
+- The rule editor opens on one question, **What Drives This Rule?**: a
+  client's relationship to programs and services, or a client's age,
+  regardless of enrollment. Nothing else shows until it's answered.
+- **An age rule** is "First due *n* units before/after the client turns
+  *age*", with no program scope. Nothing happens on its own at an age; an
+  "age out" is just a due date before a birthday that staff act on.
+  Standalone age-out rules were built on 2026-11-30 and removed the next day
+  at Lisa's direction.
+- **Every rule has When Does It Stop?**: discharge, inactive record,
+  reassignment, or an age.
+- The staff side counts age rules from the client's date of birth
+  (`sbDueFor`). It doesn't yet apply stop conditions to a client's due dates.
+- The storage key moved to `axiom-due-date-rules-v4`, which resets saved
+  rule edits.

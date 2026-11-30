@@ -125,18 +125,21 @@ const sbTemplateName = (store, id) => { const t = (store.templates || []).find(x
 /* A due date rule, as a step's own due date: "12 months after the program
    enrollment start date, then every 12 months". */
 function sbRulePhrase(r) {
-  const a = CR_ANCHOR[r.anchor].label.toLowerCase().replace('ibhis', 'IBHIS');
-  return (r.first.n === 0 ? 'On the ' + a : crSpan(r.first) + ' after the ' + a) + (r.repeat ? ', then every ' + crSpan(r.repeat) : '');
+  const p = crFirstPhrase(r);
+  return p.charAt(0).toUpperCase() + p.slice(1) + (r.repeat ? ', then every ' + crSpan(r.repeat) : '');
 }
 /* The same rule as a service deadline: "within 5 days of the client
    referral date". */
 function sbDeadlinePhrase(r) {
-  const a = CR_ANCHOR[r.anchor].label.toLowerCase().replace('ibhis', 'IBHIS');
+  if (r.basedOn === 'age') return 'due ' + crFirstPhrase(r) + (r.repeat ? ', and again every ' + crSpan(r.repeat) : '');
+  const a = crAnchorText(r);
   return (r.first.n === 0 ? 'on the ' + a : 'within ' + crSpan(r.first) + ' of the ' + a) + (r.repeat ? ', and again every ' + crSpan(r.repeat) : '');
 }
 
 /* Short, for a table cell: "within 14 days of referral". */
-const sbDeadlineShort = r => (r.first.n === 0 ? 'at ' : 'within ' + crSpan(r.first) + ' of ') + CR_ANCHOR[r.anchor].short.replace(/ start$/, '') + (r.repeat ? ', every ' + crSpan(r.repeat) : '');
+const sbDeadlineShort = r => (r.basedOn === 'age'
+  ? (r.first.n === 0 ? 'on ' + crOrd(r.age) + ' birthday' : crSpan(r.first) + ' ' + r.when + ' turning ' + r.age)
+  : (r.first.n === 0 ? 'at ' : 'within ' + crSpan(r.first) + ' of ') + CR_ANCHOR[r.anchor].short.replace(/ start$/, '')) + (r.repeat ? ', every ' + crSpan(r.repeat) : '');
 
 /* Every compartment, with how to say what it holds. Drives the cards, the
    version compare and the review step of New Service. */
