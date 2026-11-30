@@ -6,15 +6,19 @@
         "rule_id",
         "name",
         "status",
+        "based_on",
         "first_due",
         "anchor",
         "repeat",
         "warn",
         "scope",
+        "ends",
         "allow_cancel",
         "allow_start_override",
         "updated",
-        "updated_by_staff_id"
+        "updated_by_staff_id",
+        "age",
+        "when"
       ],
       "program_populations": [
         "program_id",
@@ -85,6 +89,7 @@
       "rule_id": "DDR-001",
       "name": "IBHIS CANS Reassessment",
       "status": "active",
+      "based_on": "relationship",
       "first_due": {
         "n": 6,
         "unit": "months"
@@ -102,6 +107,12 @@
         "type": "population",
         "population": "Children & youth"
       },
+      "ends": {
+        "discharge": true,
+        "inactive": true,
+        "reassigned": false,
+        "age": null
+      },
       "allow_cancel": false,
       "allow_start_override": false,
       "updated": "2026-07-02",
@@ -111,6 +122,7 @@
       "rule_id": "DDR-002",
       "name": "Standard Annual Consent",
       "status": "active",
+      "based_on": "relationship",
       "first_due": {
         "n": 12,
         "unit": "months"
@@ -127,6 +139,12 @@
       "scope": {
         "type": "all"
       },
+      "ends": {
+        "discharge": true,
+        "inactive": true,
+        "reassigned": false,
+        "age": null
+      },
       "allow_cancel": false,
       "allow_start_override": false,
       "updated": "2026-06-18",
@@ -136,6 +154,7 @@
       "rule_id": "DDR-003",
       "name": "Service Plan Review",
       "status": "active",
+      "based_on": "relationship",
       "first_due": {
         "n": 30,
         "unit": "days"
@@ -152,6 +171,12 @@
       "scope": {
         "type": "all"
       },
+      "ends": {
+        "discharge": true,
+        "inactive": true,
+        "reassigned": false,
+        "age": null
+      },
       "allow_cancel": false,
       "allow_start_override": true,
       "updated": "2026-08-14",
@@ -161,6 +186,7 @@
       "rule_id": "DDR-004",
       "name": "Post-Discharge Follow-Up",
       "status": "active",
+      "based_on": "relationship",
       "first_due": {
         "n": 7,
         "unit": "days"
@@ -174,6 +200,12 @@
       "scope": {
         "type": "all"
       },
+      "ends": {
+        "discharge": false,
+        "inactive": false,
+        "reassigned": false,
+        "age": null
+      },
       "allow_cancel": true,
       "allow_start_override": false,
       "updated": "2026-05-30",
@@ -183,6 +215,7 @@
       "rule_id": "DDR-005",
       "name": "First Contact After Assignment",
       "status": "active",
+      "based_on": "relationship",
       "first_due": {
         "n": 10,
         "unit": "days"
@@ -196,6 +229,12 @@
       "scope": {
         "type": "all"
       },
+      "ends": {
+        "discharge": true,
+        "inactive": false,
+        "reassigned": true,
+        "age": null
+      },
       "allow_cancel": false,
       "allow_start_override": false,
       "updated": "2026-04-11",
@@ -205,6 +244,7 @@
       "rule_id": "DDR-006",
       "name": "Post Reassignment Satisfaction",
       "status": "active",
+      "based_on": "relationship",
       "first_due": {
         "n": 30,
         "unit": "days"
@@ -218,6 +258,12 @@
       "scope": {
         "type": "all"
       },
+      "ends": {
+        "discharge": true,
+        "inactive": false,
+        "reassigned": false,
+        "age": null
+      },
       "allow_cancel": true,
       "allow_start_override": false,
       "updated": "2026-04-11",
@@ -227,6 +273,7 @@
       "rule_id": "DDR-007",
       "name": "Quarterly Adult Screening",
       "status": "active",
+      "based_on": "relationship",
       "first_due": {
         "n": 3,
         "unit": "months"
@@ -244,6 +291,12 @@
         "type": "population",
         "population": "Adults"
       },
+      "ends": {
+        "discharge": true,
+        "inactive": true,
+        "reassigned": false,
+        "age": null
+      },
       "allow_cancel": false,
       "allow_start_override": false,
       "updated": "2026-03-03",
@@ -253,6 +306,7 @@
       "rule_id": "DDR-008",
       "name": "Bi-Weekly High Acuity Assessments",
       "status": "active",
+      "based_on": "relationship",
       "first_due": {
         "n": 2,
         "unit": "weeks"
@@ -273,6 +327,12 @@
           "PRG-IOP-01"
         ]
       },
+      "ends": {
+        "discharge": true,
+        "inactive": true,
+        "reassigned": false,
+        "age": null
+      },
       "allow_cancel": false,
       "allow_start_override": false,
       "updated": "2026-09-01",
@@ -282,6 +342,7 @@
       "rule_id": "DDR-009",
       "name": "Intake Assessment (Retired)",
       "status": "inactive",
+      "based_on": "relationship",
       "first_due": {
         "n": 30,
         "unit": "days"
@@ -295,6 +356,12 @@
       "scope": {
         "type": "all"
       },
+      "ends": {
+        "discharge": true,
+        "inactive": false,
+        "reassigned": false,
+        "age": null
+      },
       "allow_cancel": false,
       "allow_start_override": false,
       "updated": "2026-01-20",
@@ -304,6 +371,7 @@
       "rule_id": "DDR-010",
       "name": "Crisis Intake Within 5 Days",
       "status": "active",
+      "based_on": "relationship",
       "first_due": {
         "n": 5,
         "unit": "days"
@@ -317,6 +385,12 @@
       "scope": {
         "type": "all"
       },
+      "ends": {
+        "discharge": true,
+        "inactive": false,
+        "reassigned": false,
+        "age": null
+      },
       "allow_cancel": false,
       "allow_start_override": false,
       "updated": "2026-05-01",
@@ -326,6 +400,7 @@
       "rule_id": "DDR-011",
       "name": "Intake Within 14 Days",
       "status": "active",
+      "based_on": "relationship",
       "first_due": {
         "n": 14,
         "unit": "days"
@@ -339,6 +414,12 @@
       "scope": {
         "type": "all"
       },
+      "ends": {
+        "discharge": true,
+        "inactive": false,
+        "reassigned": false,
+        "age": null
+      },
       "allow_cancel": false,
       "allow_start_override": false,
       "updated": "2026-05-01",
@@ -348,6 +429,7 @@
       "rule_id": "DDR-012",
       "name": "Discharge Paperwork Within 3 Days",
       "status": "active",
+      "based_on": "relationship",
       "first_due": {
         "n": 3,
         "unit": "days"
@@ -361,10 +443,78 @@
       "scope": {
         "type": "all"
       },
+      "ends": {
+        "discharge": false,
+        "inactive": false,
+        "reassigned": false,
+        "age": null
+      },
       "allow_cancel": false,
       "allow_start_override": false,
       "updated": "2026-05-01",
       "updated_by_staff_id": "ST-2007"
+    },
+    {
+      "rule_id": "DDR-013",
+      "name": "Standard Insurance Age Out",
+      "status": "active",
+      "based_on": "age",
+      "first_due": {
+        "n": 60,
+        "unit": "days"
+      },
+      "anchor": "program-enroll",
+      "repeat": null,
+      "warn": {
+        "n": 30,
+        "unit": "days"
+      },
+      "scope": {
+        "type": "all"
+      },
+      "ends": {
+        "discharge": true,
+        "inactive": true,
+        "reassigned": false,
+        "age": null
+      },
+      "allow_cancel": false,
+      "allow_start_override": false,
+      "updated": "2026-11-20",
+      "updated_by_staff_id": "ST-2010",
+      "age": 26,
+      "when": "before"
+    },
+    {
+      "rule_id": "DDR-014",
+      "name": "Transition Plan Before 18",
+      "status": "active",
+      "based_on": "age",
+      "first_due": {
+        "n": 6,
+        "unit": "months"
+      },
+      "anchor": "program-enroll",
+      "repeat": null,
+      "warn": {
+        "n": 30,
+        "unit": "days"
+      },
+      "scope": {
+        "type": "all"
+      },
+      "ends": {
+        "discharge": true,
+        "inactive": true,
+        "reassigned": false,
+        "age": null
+      },
+      "allow_cancel": false,
+      "allow_start_override": false,
+      "updated": "2026-11-20",
+      "updated_by_staff_id": "ST-2010",
+      "age": 18,
+      "when": "before"
     }
   ]
 }

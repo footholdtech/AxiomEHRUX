@@ -32,9 +32,23 @@ the order processes are completed in. This page covers only the cadence.
   - `tools/build-due-date-fixtures.py` writes `due_date_rules.json`.
   - `tools/build-service-fixtures.py` writes `services.json`, with 11
     templates, 32 versioned services and the building block libraries.
-  - Twelve seed rules; DDR-010 to 012 are service deadlines (an intake within
-    5 or 14 days of referral, discharge paperwork within 3 days).
+  - Fourteen seed rules. DDR-010 to 012 are service deadlines (an intake
+    within 5 or 14 days of referral, discharge paperwork within 3 days).
+    DDR-013 and 014 are age-based (see "Age-based rules").
+- Storage key `axiom-due-date-rules-v4`. Each move reset rule edits saved in
+  the browser.
 - The old `/compliance-rules` routes still resolve.
+
+## The first question: what drives this rule?
+
+A new rule shows one question and nothing else until it's answered:
+
+- **A client's relationship to programs and services.** Counted from an
+  admission, enrollment, referral, assignment, reassignment or discharge.
+- **A client's age, regardless of enrollment.** Counted from a birthday, for
+  any client, so there's no program scope.
+
+Create Rule stays disabled until it's answered. The answer can change later.
 
 ## The rule
 
@@ -46,6 +60,7 @@ the order processes are completed in. This page covers only the cadence.
 | Counted from | the previous due date (fixed schedule) **or** the date it was last completed (rolling) | See "Scheduling" below |
 | Warn staff | *n* days / weeks / months before each due date | 0 means no warning |
 | Programs | All programs · Programs serving a population · Specific programs | A population scope is live: see below |
+| When does it stop? | Any of: discharged from the agency · record becomes inactive · reassigned to another provider · turns *n* years old | None ticked means it runs until it's done, or keeps coming due while they're in its programs |
 | Staff can cancel this rule for a client | off by default | Stops tracking it for that one client, with a reason kept on the record |
 | Staff can change a client's start date | off by default | Lets staff enter a different start date, with a reason; every due date recalculates from it |
 | Name | optional | Left blank, a name is generated from the logic |
@@ -55,6 +70,32 @@ The builder reads as a sentence. Beside it, **How It Reads** restates the rule
 in plain language, and **Example Schedule** shows the first four due dates
 and their warning dates for a start date you pick. Each is marked Past,
 Warning now or Upcoming, as of the prototype's today.
+
+## When does it stop?
+
+Every rule that sets due dates says when it stops for a client. The first
+condition met ends it: open due dates close with that reason, and work
+already done stays on the record.
+
+- Errors: stopping at discharge when the rule starts at discharge, or at
+  reassignment when it starts at reassignment; on an age rule, a stop age
+  before the rule is first due.
+- Rules saved before this existed stop at discharge, unless discharge is what
+  starts them.
+
+## Age-based rules
+
+They read "First due *n* units **before / after** the client turns *age*",
+then the usual repeat, warning, stop conditions and overrides. The start-date
+override becomes "Staff can correct a client's date of birth for this rule".
+The example schedule asks for a date of birth. Services subscribe to them
+like any rule.
+
+Nothing happens on its own at an age. An agency might call a rule "Standard
+Insurance Age Out", but it's built as a due date before a birthday, and staff
+act on it, usually by starting discharge paperwork. (An earlier draft had
+standalone age-out rules that stopped other due dates. Lisa dropped them on
+2026-12-01.)
 
 ## Seed rules
 
@@ -71,6 +112,8 @@ Every seed rule has a name an admin would give it:
 | Quarterly Adult Screening | Quarterly from client enrollment · Adult programs | 12 |
 | Bi-Weekly High Acuity Assessments | Every 2 weeks from program enrollment · Safe Harbor and Bridge Forward | 4 |
 | Intake Assessment (Retired) | Inactive; no service uses it, so it is the one rule that can be deleted | 0 |
+| Standard Insurance Age Out | Once, 60 days before turning 26 · any client · stops at discharge or an inactive record | 0 |
+| Transition Plan Before 18 | Once, 6 months before turning 18 · any client · stops at discharge or an inactive record | 0 |
 
 
 ## Generated names
@@ -172,7 +215,9 @@ same store as Service Builder, so an edit there shows here at once.
 6. **Overrides.** Who can cancel or change a start date (any staff, or a
    role)? Does that need a supervisor's approval? Where is the reason
    reported?
-7. **One document, several services.** If a client is in two services that
+7. **Date of birth quality.** Estimated or missing dates of birth are
+   common. What does an age rule do when there isn't one?
+8. **One document, several services.**8. **One document, several services.** If a client is in two services that
    both contain Informed Consent under Standard Annual Consent, there should
    be one due date, not two. Track due dates per client, document and rule,
    not per service. Decided; see `SERVICE-BUILDER-SPEC.md`.
