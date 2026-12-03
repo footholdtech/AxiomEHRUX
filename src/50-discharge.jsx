@@ -804,6 +804,8 @@ function ClientSummary({ client, onOpenTab }) {
       </div>
     </Panel>
   );
+  /* The clinician's own time with this client (57-productivity.jsx). */
+  const productivity = <ClientProductivityPanel client={client} />;
   const activity = (
     <Panel title="Activity">
       <ol className="cs-timeline">
@@ -827,7 +829,7 @@ function ClientSummary({ client, onOpenTab }) {
         <div className="cs cs--three">
           <div className="cs-main">{attention}</div>
           <div className="cs-main">{docsPanel}{msgsPanel}{apptsPanel}</div>
-          <aside className="cs-rail">{engagement}{activity}</aside>
+          <aside className="cs-rail">{engagement}{productivity}{activity}</aside>
         </div>
       ) : (
         <div className="cs">
@@ -836,7 +838,8 @@ function ClientSummary({ client, onOpenTab }) {
             {/* 2. What has been done · 3. What the client said */}
             <div className="cs-pair">{docsPanel}{msgsPanel}</div>
             {/* 4. When they are in · 5. How they are tracking */}
-            {apptsPanel}{engagement}
+            {apptsPanel}
+            <div className="cs-pair">{engagement}{productivity}</div>
           </div>
           {/* 6. What changed recently */}
           <aside className="cs-rail">{activity}</aside>

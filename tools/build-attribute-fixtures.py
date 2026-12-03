@@ -35,7 +35,7 @@ load = lambda n: json.loads((RD / n).read_text())["records"]
 clients, staff = load("clients.json"), load("staff.json")
 STAFF_IDS = [s["staff_id"] for s in staff]
 
-TODAY = dt.date(2026, 9, 22)          # the app pins "today" to the same date
+TODAY = dt.date(2026, 9, 24)          # the app pins "today" to the same date
 
 def seed(s):                           # FNV-1a, same hash as the app
     h = 2166136261

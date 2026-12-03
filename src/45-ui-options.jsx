@@ -479,7 +479,7 @@ const PREVIEW_CLIENT = {
   bed: { room: 'T-101', bed: 'A', unit_name: 'Unit 1 - Preview Housing', admit_date: '2026-08-01', attending_name: 'Goofy Goof',
     admission_reason: 'Preview admission', legal_status: 'Voluntary', expected_discharge: '2026-12-01', precautions: null,
     location: 'Preview Campus · Building A', roommates: ['Pluto Mouse (Bed B)'],
-    attendance: { status: 'Present', date: '2026-09-22', time: '07:05', today: true } },
+    attendance: { status: 'Present', date: '2026-09-24', time: '07:05', today: true } },
   /* A care team of Disney characters can never be mistaken for a real
      assignment pulled off a real roster — see the `client.team ||
      careTeam(...)` fallback in `QuickViewBody`. */
@@ -521,7 +521,7 @@ const PREVIEW_CLIENT = {
     injections: [{ injection_id: 'PREVIEW-J1', medication: 'Cyanocobalamin (Vitamin B12)', dose: '1000 mcg', date_given: '2026-09-01', next_due: '2026-10-01', interval_days: 30, site: 'Left deltoid' }],
     admins: [{ administration_id: 'PREVIEW-A1', form_id: 'PHQ9', date: '2026-09-01', administered_by_staff_id: null, responses: [0, 0, 1, 0, 0, 0, 1, 0, 0], score: 2, band: 'Minimal', flagged: false }],
     notes: [
-      { note_id: 'PREVIEW-N1', topic: 'Therapy', importance: 'Low', show_in_header: true, notify_team: false, body: 'Brought cheese for the whole group again. Morale is excellent.', timestamp: '2026-09-21T10:00:00', author_staff_id: null, author_name: 'Sample Case Manager', author_role: 'Case Manager', read_by: [] },
+      { note_id: 'PREVIEW-N1', topic: 'Therapy', importance: 'Low', show_in_header: true, notify_team: false, body: 'Brought cheese for the whole group again. Morale is excellent.', timestamp: '2026-09-23T10:00:00', author_staff_id: null, author_name: 'Sample Case Manager', author_role: 'Case Manager', read_by: [] },
       { note_id: 'PREVIEW-N2', topic: 'Other', importance: 'High', show_in_header: true, notify_team: true, body: 'Reminder: no field trips to anything resembling a lonesome-ghost situation.', timestamp: '2026-09-18T14:30:00', author_staff_id: null, author_name: 'Sample Clinician', author_role: 'Clinician', read_by: ['ST-2003'] },
     ],
   },

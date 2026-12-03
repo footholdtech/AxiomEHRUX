@@ -278,7 +278,7 @@
         "attending_staff_id": "ST-2002",
         "admission_reason": "Alcohol use disorder, step-down after detox",
         "legal_status": "Court Ordered Treatment",
-        "expected_discharge": "2026-09-22",
+        "expected_discharge": "2026-09-24",
         "precautions": null
       },
       {
@@ -469,7 +469,7 @@
         "vitals_id": "VIT-R001",
         "client_id": "CL-100401",
         "recorded_by_staff_id": "ST-2008",
-        "date_time": "2026-09-15T08:10:00",
+        "date_time": "2026-09-17T08:10:00",
         "height_in": 62,
         "weight_lbs": 128,
         "bmi": 21.5,
@@ -485,7 +485,7 @@
         "vitals_id": "VIT-R002",
         "client_id": "CL-100402",
         "recorded_by_staff_id": "ST-2008",
-        "date_time": "2026-09-16T08:13:00",
+        "date_time": "2026-09-18T08:13:00",
         "height_in": 67,
         "weight_lbs": 145,
         "bmi": 23.2,
@@ -501,7 +501,7 @@
         "vitals_id": "VIT-R003",
         "client_id": "CL-100403",
         "recorded_by_staff_id": "ST-2008",
-        "date_time": "2026-09-17T08:16:00",
+        "date_time": "2026-09-19T08:16:00",
         "height_in": 72,
         "weight_lbs": 162,
         "bmi": 24.9,
@@ -517,7 +517,7 @@
         "vitals_id": "VIT-R004",
         "client_id": "CL-100404",
         "recorded_by_staff_id": "ST-2008",
-        "date_time": "2026-09-18T08:19:00",
+        "date_time": "2026-09-20T08:19:00",
         "height_in": 65,
         "weight_lbs": 179,
         "bmi": 26.6,
@@ -533,7 +533,7 @@
         "vitals_id": "VIT-R005",
         "client_id": "CL-100405",
         "recorded_by_staff_id": "ST-2008",
-        "date_time": "2026-09-19T08:22:00",
+        "date_time": "2026-09-21T08:22:00",
         "height_in": 70,
         "weight_lbs": 196,
         "bmi": 28.3,
@@ -549,7 +549,7 @@
         "vitals_id": "VIT-R006",
         "client_id": "CL-100406",
         "recorded_by_staff_id": "ST-2008",
-        "date_time": "2026-09-20T08:25:00",
+        "date_time": "2026-09-22T08:25:00",
         "height_in": 63,
         "weight_lbs": 143,
         "bmi": 22.0,
@@ -565,7 +565,7 @@
         "vitals_id": "VIT-R007",
         "client_id": "CL-100407",
         "recorded_by_staff_id": "ST-2008",
-        "date_time": "2026-09-15T08:28:00",
+        "date_time": "2026-09-17T08:28:00",
         "height_in": 68,
         "weight_lbs": 160,
         "bmi": 23.7,
@@ -581,7 +581,7 @@
         "vitals_id": "VIT-R008",
         "client_id": "CL-100408",
         "recorded_by_staff_id": "ST-2008",
-        "date_time": "2026-09-16T08:31:00",
+        "date_time": "2026-09-18T08:31:00",
         "height_in": 73,
         "weight_lbs": 177,
         "bmi": 25.4,
@@ -597,7 +597,7 @@
         "vitals_id": "VIT-R009",
         "client_id": "CL-100409",
         "recorded_by_staff_id": "ST-2008",
-        "date_time": "2026-09-17T08:34:00",
+        "date_time": "2026-09-19T08:34:00",
         "height_in": 66,
         "weight_lbs": 194,
         "bmi": 27.1,
@@ -613,7 +613,7 @@
         "vitals_id": "VIT-R010",
         "client_id": "CL-100410",
         "recorded_by_staff_id": "ST-2008",
-        "date_time": "2026-09-18T08:37:00",
+        "date_time": "2026-09-20T08:37:00",
         "height_in": 71,
         "weight_lbs": 141,
         "bmi": 28.8,
@@ -808,224 +808,224 @@
     "attendance": [
       {
         "subject_id": "CL-100235",
-        "date": "2026-09-21",
+        "date": "2026-09-23",
         "time": "20:30",
         "status": "Present",
         "by_staff_id": "ST-2004"
       },
       {
         "subject_id": "CL-100235",
-        "date": "2026-09-22",
+        "date": "2026-09-24",
         "time": "07:05",
         "status": "Present",
         "by_staff_id": "ST-2008"
       },
       {
         "subject_id": "CL-100241",
-        "date": "2026-09-21",
+        "date": "2026-09-23",
         "time": "20:31",
         "status": "Present",
         "by_staff_id": "ST-2005"
       },
       {
         "subject_id": "CL-100241",
-        "date": "2026-09-22",
+        "date": "2026-09-24",
         "time": "07:07",
         "status": "Present",
         "by_staff_id": "ST-2008"
       },
       {
         "subject_id": "CL-100401",
-        "date": "2026-09-21",
+        "date": "2026-09-23",
         "time": "20:32",
         "status": "Present",
         "by_staff_id": "ST-2004"
       },
       {
         "subject_id": "CL-100401",
-        "date": "2026-09-22",
+        "date": "2026-09-24",
         "time": "07:09",
         "status": "Present",
         "by_staff_id": "ST-2008"
       },
       {
         "subject_id": "CL-100402",
-        "date": "2026-09-21",
+        "date": "2026-09-23",
         "time": "20:33",
         "status": "Present",
         "by_staff_id": "ST-2005"
       },
       {
         "subject_id": "CL-100403",
-        "date": "2026-09-21",
+        "date": "2026-09-23",
         "time": "20:34",
         "status": "Present",
         "by_staff_id": "ST-2004"
       },
       {
         "subject_id": "CL-100403",
-        "date": "2026-09-22",
+        "date": "2026-09-24",
         "time": "07:13",
         "status": "Present",
         "by_staff_id": "ST-2008"
       },
       {
         "subject_id": "CL-100238",
-        "date": "2026-09-21",
+        "date": "2026-09-23",
         "time": "20:35",
         "status": "Present",
         "by_staff_id": "ST-2005"
       },
       {
         "subject_id": "CL-100238",
-        "date": "2026-09-22",
+        "date": "2026-09-24",
         "time": "07:15",
         "status": "On leave",
         "by_staff_id": "ST-2008"
       },
       {
         "subject_id": "CL-100244",
-        "date": "2026-09-21",
+        "date": "2026-09-23",
         "time": "20:36",
         "status": "Present",
         "by_staff_id": "ST-2004"
       },
       {
         "subject_id": "CL-100244",
-        "date": "2026-09-22",
+        "date": "2026-09-24",
         "time": "07:17",
         "status": "Present",
         "by_staff_id": "ST-2008"
       },
       {
         "subject_id": "CL-100406",
-        "date": "2026-09-21",
+        "date": "2026-09-23",
         "time": "20:37",
         "status": "Present",
         "by_staff_id": "ST-2005"
       },
       {
         "subject_id": "CL-100406",
-        "date": "2026-09-22",
+        "date": "2026-09-24",
         "time": "07:19",
         "status": "Present",
         "by_staff_id": "ST-2008"
       },
       {
         "subject_id": "CL-100407",
-        "date": "2026-09-21",
+        "date": "2026-09-23",
         "time": "20:38",
         "status": "Present",
         "by_staff_id": "ST-2004"
       },
       {
         "subject_id": "CL-100408",
-        "date": "2026-09-21",
+        "date": "2026-09-23",
         "time": "20:39",
         "status": "Present",
         "by_staff_id": "ST-2005"
       },
       {
         "subject_id": "CL-100408",
-        "date": "2026-09-22",
+        "date": "2026-09-24",
         "time": "07:23",
         "status": "Present",
         "by_staff_id": "ST-2008"
       },
       {
         "subject_id": "CL-100404",
-        "date": "2026-09-21",
+        "date": "2026-09-23",
         "time": "20:40",
         "status": "Present",
         "by_staff_id": "ST-2004"
       },
       {
         "subject_id": "CL-100404",
-        "date": "2026-09-22",
+        "date": "2026-09-24",
         "time": "07:25",
         "status": "Present",
         "by_staff_id": "ST-2008"
       },
       {
         "subject_id": "CL-100405",
-        "date": "2026-09-21",
+        "date": "2026-09-23",
         "time": "20:41",
         "status": "Present",
         "by_staff_id": "ST-2005"
       },
       {
         "subject_id": "CL-100405",
-        "date": "2026-09-22",
+        "date": "2026-09-24",
         "time": "07:27",
         "status": "Present",
         "by_staff_id": "ST-2008"
       },
       {
         "subject_id": "CL-100409",
-        "date": "2026-09-21",
+        "date": "2026-09-23",
         "time": "20:42",
         "status": "Present",
         "by_staff_id": "ST-2004"
       },
       {
         "subject_id": "CL-100409",
-        "date": "2026-09-22",
+        "date": "2026-09-24",
         "time": "07:29",
         "status": "Present",
         "by_staff_id": "ST-2008"
       },
       {
         "subject_id": "CL-100410",
-        "date": "2026-09-21",
+        "date": "2026-09-23",
         "time": "20:43",
         "status": "Present",
         "by_staff_id": "ST-2005"
       },
       {
         "subject_id": "CL-100410",
-        "date": "2026-09-22",
+        "date": "2026-09-24",
         "time": "07:31",
         "status": "Present",
         "by_staff_id": "ST-2008"
       },
       {
         "subject_id": "DEP-001",
-        "date": "2026-09-21",
+        "date": "2026-09-23",
         "time": "20:44",
         "status": "Present",
         "by_staff_id": "ST-2004"
       },
       {
         "subject_id": "DEP-001",
-        "date": "2026-09-22",
+        "date": "2026-09-24",
         "time": "07:33",
         "status": "Present",
         "by_staff_id": "ST-2008"
       },
       {
         "subject_id": "DEP-002",
-        "date": "2026-09-21",
+        "date": "2026-09-23",
         "time": "20:45",
         "status": "Present",
         "by_staff_id": "ST-2005"
       },
       {
         "subject_id": "DEP-002",
-        "date": "2026-09-22",
+        "date": "2026-09-24",
         "time": "07:35",
         "status": "Present",
         "by_staff_id": "ST-2008"
       },
       {
         "subject_id": "DEP-003",
-        "date": "2026-09-21",
+        "date": "2026-09-23",
         "time": "20:46",
         "status": "Present",
         "by_staff_id": "ST-2004"
       },
       {
         "subject_id": "DEP-003",
-        "date": "2026-09-22",
+        "date": "2026-09-24",
         "time": "07:37",
         "status": "Present",
         "by_staff_id": "ST-2008"

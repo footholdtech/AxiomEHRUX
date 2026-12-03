@@ -7,7 +7,7 @@ One file, fixtures/reference-data/notification_center.json, for the
 notifications flyout and the All Notifications page. Every row references the
 existing synthetic clients (CL-) and staff (ST-); the signed-in user is
 ST-2003 (Priya Raman, LCSW). Times are relative to the prototype's "now",
-2026-09-22 16:00 (after the last care-team note in client_notes.json).
+2026-09-24 16:00 (after the last care-team note in client_notes.json).
 
 Each row sits in one of three groups, ordered by urgency rather than data type:
 
@@ -26,7 +26,7 @@ the mapping from the old notification center is explicit.
 import json, os
 from datetime import datetime, timedelta
 
-NOW = datetime(2026, 9, 22, 16, 0)
+NOW = datetime(2026, 9, 24, 16, 0)
 OUT = os.path.join(os.path.dirname(__file__), '..', 'fixtures', 'reference-data', 'notification_center.json')
 
 def ago(hours=0, days=0):

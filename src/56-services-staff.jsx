@@ -63,7 +63,7 @@ function sbAnchorFor(anchor, client, inst) {
 function sbDueFor(rule, client, inst) {
   if (!rule) return null;
   /* An age rule counts from the birthday it names. */
-  const anchor = rule.basedOn === 'age' ? (client.dob ? isoOf(crBirthday(client.dob, rule.age)) : null) : sbAnchorFor(rule.anchor, client, inst);
+  const anchor = crIsAge(rule) ? (client.dob ? isoOf(crBirthday(client.dob, rule.age)) : null) : sbAnchorFor(rule.anchor, client, inst);
   if (!anchor) return null;
   const list = crSchedule(rule, anchor, rule.repeat ? 60 : 1);
   const dos = new Date(inst.date_of_service + 'T00:00:00');

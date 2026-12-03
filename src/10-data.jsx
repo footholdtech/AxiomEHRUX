@@ -30,7 +30,7 @@ const FUND = (RD.funding && RD.funding.funding_types) || [];
 const PAYOR_PROVIDER = _ix((RD.funding && RD.funding.providers) || [], 'provider_id');
 
 /* "Today" is pinned so the prototype tells the same story every time it opens. */
-const TODAY = new Date('2026-09-22T00:00:00');
+const TODAY = new Date('2026-09-24T00:00:00');   /* a Thursday, so a week in progress has data */
 
 const seed = s => { let h = 2166136261; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 const pick = (arr, key, n) => {
@@ -56,13 +56,15 @@ const PRONOUN = { Female: 'She/Her', Male: 'He/Him' };
 
 /* The signed-in clinician's own week. The fixture set has few appointments
    for them near the pinned TODAY, so "Prepare me for today" in the AI drawer
-   would have nothing to say. These fill Tuesday through the next Monday with
+   would have nothing to say. These fill the rest of the working week and the
+   next one's Monday to Wednesday with
    their caseload, the same way: deterministic, fictional. The discharge demo
    client is left out — they leave today. */
 const MY_WEEK_APPTS = (() => {
   const me = 'ST-2003', pool = pick((RD.clients || []).filter(c => c.status === 'Active' && c.client_id !== 'CL-100235'), 'myweek', 99);
   const reasons = ['Individual Therapy', 'Care Coordination', 'Medication Review', 'Telehealth Check-in', 'Relapse Prevention Group', 'Field Outreach'];
-  const day = [[0, ['09:00', '11:30', '14:00']], [1, ['10:00', '15:30']], [2, ['09:30', '13:00']], [3, ['11:00']], [6, ['09:00', '14:30']]];
+  /* Thursday, Friday, then Monday to Wednesday: weekdays only. */
+  const day = [[0, ['09:00', '11:30', '14:00']], [1, ['10:00', '15:30']], [4, ['09:30', '13:00']], [5, ['11:00']], [6, ['09:00', '14:30']]];
   let n = 0;
   return day.flatMap(([off, times]) => times.map(t => {
     const i = n++, c = pool[i % Math.max(1, pool.length)];
@@ -73,7 +75,11 @@ const MY_WEEK_APPTS = (() => {
       completion_status: 'Scheduled' };
   }));
 })();
-RD.appointments = (RD.appointments || []).concat(MY_WEEK_APPTS);
+/* Productivity history (tools/build-productivity-fixtures.py): fifteen
+   weeks of the signed-in clinician's and her direct report's appointments,
+   each with the state of its note. Folded in before anything is indexed, so
+   the calendar, the client pages and productivity read the same list. */
+RD.appointments = (RD.appointments || []).concat(MY_WEEK_APPTS, (RD.productivity && RD.productivity.appointments) || []);
 
 /* The residential census (tools/build-residential-fixtures.py): ten more
    residents for Maple Grove, a bed for every residential client, and the new

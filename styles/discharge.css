@@ -2722,9 +2722,6 @@ body.is-col-resizing { cursor: col-resize; user-select: none; }
 .cr-madlib .ff-error { margin-top: calc(-1 * var(--sp-xs)); }
 
 .cr-scope { display: flex; flex-direction: column; gap: var(--sp-md); }
-.cr-scope-opt { display: flex; flex-direction: column; gap: var(--sp-xs); }
-.cr-scope-detail { margin-left: var(--sp-2xl); max-width: 420px; display: flex; flex-direction: column; gap: var(--sp-2xs); }
-.cr-scope-detail .chc-note { margin-bottom: 0; }
 
 .cr-applied-sum { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-xs); }
 .cr-applied-count { font-size: 14px; color: var(--foreground-secondary); }
@@ -2732,24 +2729,13 @@ body.is-col-resizing { cursor: col-resize; user-select: none; }
 .cr-applied-items { font-size: 13px; line-height: 19px; color: var(--foreground-secondary); }
 .cr-applied-items b { font-weight: 600; color: var(--foreground-primary); }
 .cr-applied-empty { font-size: 13px; line-height: 19px; color: var(--foreground-secondary); font-style: italic; }
-/* The builder's first question, What Drives This Rule? Same card as the
-   worklist's finish choices. */
-.cr-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-md); }
-.cr-choice.rds-radio {
-  align-items: flex-start; gap: var(--sp-sm); padding: var(--sp-md);
-  border: 1px solid var(--border-interactive-tertiary-default); border-radius: var(--radius-md);
-  background: var(--background-interactive-tertiary-default);
-}
-.cr-choice:hover { background: var(--background-interactive-tertiary-hover); border-color: var(--border-interactive-tertiary-hover); }
-.cr-choice.is-checked, .cr-choice.is-checked:hover { background: var(--background-interactive-tertiary-selected); border-color: var(--border-interactive-tertiary-selected); }
-.cr-choice .rds-radio__dot { margin-top: 1px; }
-.cr-choice-text { display: flex; flex-direction: column; gap: var(--sp-2xs); font-size: 13px; line-height: 19px; color: var(--foreground-secondary); }
-.cr-choice-text b { font-size: 14px; color: var(--foreground-primary); }
-.cr-choices + .ff-error { margin-top: var(--sp-xs); }
-@media (max-width: 700px) { .cr-choices { grid-template-columns: minmax(0, 1fr); } }
 .cr-when { width: 110px; }
-.cr-ends { display: flex; flex-direction: column; gap: var(--sp-sm); }
-.cr-ends-age { gap: var(--sp-xs); }
+.cr-anchor--age { width: 170px; }
+/* Which Clients?: each "and …" line is one more condition, all AND-ed. */
+.cr-scope-type { width: 190px; }
+.cr-pick { width: 320px; max-width: 100%; }
+.cr-pick .dd-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cr-cond-x { margin-left: var(--sp-2xs); }
 
 .cr-sentence { font-size: 14px; line-height: 22px; color: var(--foreground-secondary); margin-bottom: var(--sp-md); }
 .cr-sentence p { margin: 0 0 var(--sp-xs); }
@@ -2952,3 +2938,101 @@ body.is-col-resizing { cursor: col-resize; user-select: none; }
 .sb-inst-step.is-done .sb-inst-stepname { font-weight: 400; color: var(--foreground-secondary); }
 .sb-inst-stepsub { font-size: 12px; line-height: 17px; color: var(--foreground-secondary); }
 .sb-inst-wait { font-size: 12px; color: var(--foreground-secondary); font-style: italic; white-space: nowrap; }
+
+/* ============================== Productivity ==============================
+ * Chart colours. Two categorical slots, taken from the Radicle primitive
+ * ramps (the same steps the Community Care Network prototype validated as
+ * its chart palette), and checked with the data-viz validator, all pairs:
+ *
+ *   light (#FFFFFF)   band PASS · chroma PASS · CVD ΔE 21.1 (protan) PASS
+ *                     normal-vision ΔE 28.1 PASS · contrast PASS
+ *   dark  (#262433)   band PASS · chroma PASS · CVD ΔE 21.1 PASS
+ *                     normal-vision ΔE 28.1 PASS · contrast WARN: blue 2.73:1,
+ *                     discharged by the legend and the Table view, which are
+ *                     always there
+ *
+ * Billable is blue 500, non-billable orange 600. Red, green and yellow are
+ * left alone: they're the status colours, and On pace / Behind pace use
+ * them, always with an icon and a label.
+ */
+:root {
+  --chart-billable: #276BAA;      /* blue 500   */
+  --chart-nonbillable: #C25400;   /* orange 600 */
+  --chart-grid: var(--divider-primary);
+  --chart-axis: var(--foreground-secondary);
+}
+
+.prod { display: flex; flex-direction: column; gap: var(--sp-md); min-width: 0; }
+.prod-chart, .prod-plot { min-width: 0; }
+.prod-controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-sm) var(--sp-md); }
+.prod-nav { display: inline-flex; align-items: center; gap: var(--sp-2xs); }
+.prod-nav-label { font-size: 14px; font-style: italic; color: var(--foreground-primary); min-width: 180px; text-align: center; }
+.prod-who { display: inline-block; width: 240px; max-width: 42vw; }
+.pill-btn--sm { padding: 4px 10px; font-size: 12px; }
+
+.prod-tiles { display: grid; gap: var(--sp-sm); }
+.prod-tiles--goal { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.prod-tiles--work { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.prod-tiles--slim { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.prod-tile {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-align: center;
+  padding: var(--sp-md) var(--sp-sm); border-radius: var(--radius-md); background: var(--background-surface-secondary); min-width: 0;
+}
+.prod-tile-label { font-size: 13px; line-height: 18px; color: var(--foreground-secondary); }
+.prod-tile-val { font-size: 26px; line-height: 32px; font-weight: 600; color: var(--foreground-primary); font-variant-numeric: tabular-nums; }
+.prod-tiles--work .prod-tile-val, .prod-tiles--slim .prod-tile-val { font-size: 22px; line-height: 28px; }
+.prod-tile-sub { font-size: 12px; line-height: 16px; color: var(--foreground-secondary); display: inline-flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--sp-2xs); }
+.prod-why { text-decoration: underline dotted; text-underline-offset: 2px; cursor: help; }
+.prod-pace-note { overflow-wrap: anywhere; }
+.prod-foot { font-size: 12px; line-height: 16px; color: var(--foreground-secondary); }
+@media (max-width: 900px) {
+  .prod-tiles--goal { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .prod-tiles--work { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) { .prod-tiles--work { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* The chart: recessive grid and axis, thin bars, 4px rounded data ends. */
+.prod-chart { display: flex; flex-direction: column; gap: var(--sp-xs); }
+.prod-chart-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-sm); }
+.prod-legend { display: flex; flex-wrap: wrap; gap: var(--sp-2xs) var(--sp-md); font-size: 12px; line-height: 16px; color: var(--foreground-secondary); }
+.prod-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.prod-key { display: inline-block; width: 12px; height: 12px; border-radius: 3px; flex: none; }
+.prod-key--billable { background: var(--chart-billable); }
+.prod-key--pending { background: var(--background-surface-primary); border: 2px solid var(--chart-billable); }
+.prod-key--scheduled { background: var(--background-surface-primary); border: 2px dashed var(--chart-billable); }
+.prod-key--non { background: var(--chart-nonbillable); }
+.prod-key--goal { height: 0; border-radius: 0; border-top: 2px dashed var(--foreground-primary); }
+.prod-plot { position: relative; }
+.prod-svg { display: block; width: 100%; height: 200px; overflow: visible; }
+.prod-grid { stroke: var(--chart-grid); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.prod-axis { font-size: 11px; fill: var(--chart-axis); }
+.prod-axis.is-today { font-weight: 600; fill: var(--foreground-primary); }
+.prod-fill--billable { fill: var(--chart-billable); }
+.prod-fill--pending { fill: var(--background-surface-primary); stroke: var(--chart-billable); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.prod-fill--scheduled { fill: var(--background-surface-primary); stroke: var(--chart-billable); stroke-width: 2; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
+.prod-fill--non { fill: var(--chart-nonbillable); }
+.prod-goal { stroke: var(--foreground-primary); stroke-width: 2; stroke-dasharray: 5 3; vector-effect: non-scaling-stroke; }
+.prod-hit { fill: transparent; }
+.prod-bar.is-hover .prod-hit { fill: var(--background-interactive-tertiary-hover); opacity: 0.5; }
+.prod-tip {
+  position: absolute; top: 0; transform: translateX(-50%); z-index: 2; pointer-events: none; min-width: 170px;
+  padding: var(--sp-xs) var(--sp-sm); border-radius: var(--radius-sm); background: var(--background-surface-primary); box-shadow: var(--shadow-md);
+  font-size: 12px; line-height: 18px; color: var(--foreground-secondary);
+}
+.prod-tip > div { display: flex; align-items: center; gap: 6px; }
+.prod-tip b { margin-left: auto; padding-left: var(--sp-sm); color: var(--foreground-primary); font-weight: 600; }
+.prod-tip-h { font-weight: 600; color: var(--foreground-primary); margin-bottom: 2px; }
+.prod-table td, .prod-table th { white-space: nowrap; }
+
+/* Client Summary: eight weeks, one series, so no legend; the heading names it. */
+.prod-spark { position: relative; display: flex; flex-direction: column; gap: var(--sp-2xs); }
+.prod-spark-h { font-size: 12px; line-height: 16px; color: var(--foreground-secondary); }
+.prod-spark-bars { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: var(--sp-xs); height: 56px; align-items: end; border-bottom: 1px solid var(--chart-grid); }
+.prod-spark-col { display: flex; flex-direction: column; justify-content: flex-end; height: 100%; gap: 2px; }
+.prod-spark-col.is-hover { background: var(--background-interactive-tertiary-hover); border-radius: 4px 4px 0 0; }
+.prod-spark-bil { background: var(--chart-billable); border-radius: 4px 4px 0 0; min-height: 0; }
+.prod-spark-pen { box-sizing: border-box; border: 2px solid var(--chart-billable); border-radius: 4px 4px 0 0; min-height: 0; }
+.prod-spark-pen[style*="height: 0%"] { border: none; }
+.prod-spark-axis { display: flex; justify-content: space-between; font-size: 11px; color: var(--foreground-secondary); }
+.prod-spark-tip { font-size: 12px; line-height: 16px; color: var(--foreground-secondary); }
+.prod-spark-tip b { color: var(--foreground-primary); }
