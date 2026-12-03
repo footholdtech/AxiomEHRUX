@@ -572,7 +572,7 @@ function Dropdown({ value, options, onChange, placeholder = 'Please select...', 
    Search is optional and off by default for short lists; the trigger's own
    summary text ("4 of 15 selected") is the only feedback while closed, on
    purpose — no colour, no badges, nothing stylised. */
-function MultiSelectDropdown({ id, options, selected, onToggle, placeholder = 'Select…', searchable = false, emptyText = 'No matches.' }) {
+function MultiSelectDropdown({ id, options, selected, onToggle, placeholder = 'Select…', searchable = false, emptyText = 'No matches.', display, label }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const ref = useRef(null), menuRef = useRef(null);
@@ -588,13 +588,16 @@ function MultiSelectDropdown({ id, options, selected, onToggle, placeholder = 'S
 
   const s = q.trim().toLowerCase();
   const filtered = s ? options.filter(o => o.label.toLowerCase().indexOf(s) !== -1) : options;
+  /* `display` overrides the count, for a trigger that reads as part of a
+     sentence ("Recovery Today, Safe Harbor"). */
   const summary = !selected.length ? placeholder
+    : display ? display
     : selected.length === options.length ? 'All ' + options.length + ' selected'
     : selected.length + ' of ' + options.length + ' selected';
 
   return (
     <div className="msd" ref={ref}>
-      <button id={id} type="button" className={'dd-trigger' + (open ? ' open' : '')}
+      <button id={id} type="button" className={'dd-trigger' + (open ? ' open' : '')} aria-label={label ? label + ': ' + summary : undefined}
         onClick={() => setOpen(o => !o)} onKeyDown={openOnArrow(open, setOpen)} aria-haspopup="listbox" aria-expanded={open}>
         <span className={selected.length ? 'dd-value' : 'dd-placeholder'}>{summary}</span>
         <Icon name="chevronDown" size={16} />

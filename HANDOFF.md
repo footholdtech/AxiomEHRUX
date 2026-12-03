@@ -827,3 +827,32 @@ current rather than two.
   (`sbDueFor`). It doesn't yet apply stop conditions to a client's due dates.
 - The storage key moved to `axiom-due-date-rules-v4`, which resets saved
   rule edits.
+
+## Due date rules: one screen, AND conditions (2026-12-03)
+
+Developer feedback, with Lisa's responses, replaced most of the 2026-12-01
+entry above. See `DUE-DATE-RULES-SPEC.md` for the reasoning.
+
+- **No first question.** The editor is one screen again. A birthday is now
+  just another start date ("Client turns an age", with before/after).
+- **Which Clients?** is a sentence too: "For clients in [all programs /
+  specific programs]", then **And…** adds "and aged *min* to *max*" or "and
+  assigned to a [role]". Each kind can be added once. Contradictions are
+  errors (for example, a birthday rule first due outside its own age range).
+- **Programs are flattened**: all or specific. The population tags
+  (`program_populations`) are gone from the fixtures and from Service
+  Builder's Programs drawer.
+- **No When Does It Stop?** A rule stops when the client no longer matches
+  it. How It Reads says what that means for the rule. The spec lists the
+  three behaviours engineering must build for that to hold.
+- **"Staff can cancel this rule"** is now "Staff can mark it not needed for a
+  client", still off by default, with Lisa's reasoning recorded.
+- Fixtures: DDR-001 is now two programs AND ages 0 to 20; DDR-007 is all
+  programs AND 18 or older; DDR-014 is scoped to two programs; and DDR-015,
+  AIMS Every 6 Months, has a staff role condition.
+- Shared bits: `MultiSelectDropdown` takes `display` and `label`, and
+  `SbPickMenu` takes `searchable` and `minWidth`.
+- The staff side still doesn't evaluate age or role conditions against a
+  client's due dates; `sbDueFor` only counts birthday rules from the date
+  of birth.
+- The storage key moved to `axiom-due-date-rules-v5`.

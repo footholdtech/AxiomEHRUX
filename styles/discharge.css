@@ -2722,9 +2722,6 @@ body.is-col-resizing { cursor: col-resize; user-select: none; }
 .cr-madlib .ff-error { margin-top: calc(-1 * var(--sp-xs)); }
 
 .cr-scope { display: flex; flex-direction: column; gap: var(--sp-md); }
-.cr-scope-opt { display: flex; flex-direction: column; gap: var(--sp-xs); }
-.cr-scope-detail { margin-left: var(--sp-2xl); max-width: 420px; display: flex; flex-direction: column; gap: var(--sp-2xs); }
-.cr-scope-detail .chc-note { margin-bottom: 0; }
 
 .cr-applied-sum { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-xs); }
 .cr-applied-count { font-size: 14px; color: var(--foreground-secondary); }
@@ -2732,24 +2729,13 @@ body.is-col-resizing { cursor: col-resize; user-select: none; }
 .cr-applied-items { font-size: 13px; line-height: 19px; color: var(--foreground-secondary); }
 .cr-applied-items b { font-weight: 600; color: var(--foreground-primary); }
 .cr-applied-empty { font-size: 13px; line-height: 19px; color: var(--foreground-secondary); font-style: italic; }
-/* The builder's first question, What Drives This Rule? Same card as the
-   worklist's finish choices. */
-.cr-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-md); }
-.cr-choice.rds-radio {
-  align-items: flex-start; gap: var(--sp-sm); padding: var(--sp-md);
-  border: 1px solid var(--border-interactive-tertiary-default); border-radius: var(--radius-md);
-  background: var(--background-interactive-tertiary-default);
-}
-.cr-choice:hover { background: var(--background-interactive-tertiary-hover); border-color: var(--border-interactive-tertiary-hover); }
-.cr-choice.is-checked, .cr-choice.is-checked:hover { background: var(--background-interactive-tertiary-selected); border-color: var(--border-interactive-tertiary-selected); }
-.cr-choice .rds-radio__dot { margin-top: 1px; }
-.cr-choice-text { display: flex; flex-direction: column; gap: var(--sp-2xs); font-size: 13px; line-height: 19px; color: var(--foreground-secondary); }
-.cr-choice-text b { font-size: 14px; color: var(--foreground-primary); }
-.cr-choices + .ff-error { margin-top: var(--sp-xs); }
-@media (max-width: 700px) { .cr-choices { grid-template-columns: minmax(0, 1fr); } }
 .cr-when { width: 110px; }
-.cr-ends { display: flex; flex-direction: column; gap: var(--sp-sm); }
-.cr-ends-age { gap: var(--sp-xs); }
+.cr-anchor--age { width: 170px; }
+/* Which Clients?: each "and …" line is one more condition, all AND-ed. */
+.cr-scope-type { width: 190px; }
+.cr-pick { width: 320px; max-width: 100%; }
+.cr-pick .dd-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cr-cond-x { margin-left: var(--sp-2xs); }
 
 .cr-sentence { font-size: 14px; line-height: 22px; color: var(--foreground-secondary); margin-bottom: var(--sp-md); }
 .cr-sentence p { margin: 0 0 var(--sp-xs); }

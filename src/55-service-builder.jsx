@@ -131,13 +131,13 @@ function sbRulePhrase(r) {
 /* The same rule as a service deadline: "within 5 days of the client
    referral date". */
 function sbDeadlinePhrase(r) {
-  if (r.basedOn === 'age') return 'due ' + crFirstPhrase(r) + (r.repeat ? ', and again every ' + crSpan(r.repeat) : '');
+  if (crIsAge(r)) return 'due ' + crFirstPhrase(r) + (r.repeat ? ', and again every ' + crSpan(r.repeat) : '');
   const a = crAnchorText(r);
   return (r.first.n === 0 ? 'on the ' + a : 'within ' + crSpan(r.first) + ' of the ' + a) + (r.repeat ? ', and again every ' + crSpan(r.repeat) : '');
 }
 
 /* Short, for a table cell: "within 14 days of referral". */
-const sbDeadlineShort = r => (r.basedOn === 'age'
+const sbDeadlineShort = r => (crIsAge(r)
   ? (r.first.n === 0 ? 'on ' + crOrd(r.age) + ' birthday' : crSpan(r.first) + ' ' + r.when + ' turning ' + r.age)
   : (r.first.n === 0 ? 'at ' : 'within ' + crSpan(r.first) + ' of ') + CR_ANCHOR[r.anchor].short.replace(/ start$/, '')) + (r.repeat ? ', every ' + crSpan(r.repeat) : '');
 
@@ -887,7 +887,7 @@ function SbDrawerFor({ which, cfg, onApply, onClose }) {
     <SbChecklist label="roles" searchable selected={v.roles} onChange={x => set('roles', x)} options={STAFF_ROLE_NAMES.map(r => ({ value: r, label: r }))} />);
   if (which === 'programs') return D('Programs', 'The client must be enrolled in one, and staff must have access to it.',
     <SbChecklist label="programs" selected={v.programs} onChange={x => set('programs', x)}
-      options={CR_PROGRAMS.map(p => ({ value: p.id, label: p.name, meta: p.type + (p.populations.length ? ' · ' + p.populations.join(', ') : '') }))} />);
+      options={CR_PROGRAMS.map(p => ({ value: p.id, label: p.name, meta: p.type }))} />);
   if (which === 'sites') return D('Sites', 'Where it can be performed.',
     <React.Fragment>
       <div className="cr-scope">
@@ -950,7 +950,7 @@ function SbDrawerFor({ which, cfg, onApply, onClose }) {
 }
 
 /* Add a document or appointment, or a rule to a step: a searchable menu. */
-function SbPickMenu({ label, icon, options, onPick, variant = 'secondary', size = 'sm', disabledReason }) {
+function SbPickMenu({ label, icon, options, onPick, variant = 'secondary', size = 'sm', disabledReason, searchable = true, minWidth = 320 }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const ref = useRef(null), menuRef = useRef(null);
@@ -961,8 +961,8 @@ function SbPickMenu({ label, icon, options, onPick, variant = 'secondary', size 
     <span className="sb-pick" ref={ref}>
       <Button size={size} variant={variant} onClick={() => { setOpen(o => !o); setQ(''); }}>{icon && <Icon name={icon} size={14} />} {label}</Button>
       {open && (
-        <FloatMenu anchorRef={ref} menuRef={menuRef} className="dd-menu" role="listbox" minWidth={320} maxHeight={340} onClose={() => setOpen(false)}>
-          <MenuSearch value={q} onChange={setQ} placeholder="Search" />
+        <FloatMenu anchorRef={ref} menuRef={menuRef} className="dd-menu" role="listbox" minWidth={minWidth} maxHeight={340} onClose={() => setOpen(false)}>
+          {searchable && <MenuSearch value={q} onChange={setQ} placeholder="Search" />}
           <div className="dd-list">
             {shown.map(o => (
               <button key={o.value} type="button" role="option" className={'dd-opt dd-opt--rich' + (o.disabled ? ' is-disabled' : '')} aria-disabled={o.disabled || undefined}
