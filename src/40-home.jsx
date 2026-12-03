@@ -334,45 +334,11 @@ function AnnouncementsModule() {
   );
 }
 
-/* ---- 9. Productivity ---------------------------------------------- */
-const PRODUCTIVITY_FILTERS = ['Up to Date', 'Upcoming', 'Overdue'];
-function ProductivityModule() {
-  const guard = useGuard();
-  const [q, setQ] = useState('');
-  const [filter, setFilter] = useState('Overdue');
-  const rows = MY_CASELOAD
-    .filter(c => !q || (c.name + ' ' + c.mrn + ' ' + c.email).toLowerCase().indexOf(q.toLowerCase()) !== -1)
-    .filter(c => PRODUCTIVITY_FILTERS[seed(c.client_id + 'pf') % 3] === filter || !filter);
-  return (
-    <Panel title="Productivity">
-      <ModuleFilters>
-        <MiniSearch value={q} onChange={setQ} placeholder="Search clients..." />
-        <div className="pill-row" role="tablist">
-          {PRODUCTIVITY_FILTERS.map(f => (
-            <button key={f} role="tab" aria-selected={filter === f}
-              className={'pill-btn' + (filter === f ? ' active' : '')} onClick={() => setFilter(f)}>{f}</button>
-          ))}
-        </div>
-        <span className="spacer" />
-        <Button size="sm" variant="secondary">Export</Button>
-      </ModuleFilters>
-      <MiniTable dense
-        cols={[
-          { label: 'Client', cell: c => (
-            <button className="cell-link" onClick={() => guard.setClient(c.client_id)}><span>{c.name}</span></button>) },
-          { label: 'ID', cell: c => c.mrn },
-          { label: 'Program', cell: c => c.program },
-          { label: 'Phone', cell: c => c.phone },
-          { label: 'Email', cell: c => <span className="cell-ellipsis">{c.email}</span> },
-          { label: 'Last Appointment', cell: c => c.lastVisit },
-          { label: 'Next Appointment', cell: c => c.nextAppt },
-        ]}
-        rows={rows}
-        empty="No clients in this view."
-      />
-    </Panel>
-  );
-}
+/* ---- 9. Productivity ----------------------------------------------
+   My Productivity (57-productivity.jsx). It replaced the artboard's
+   "Productivity" module on 2026-12-03, which was a client list filtered by
+   Up to Date / Upcoming / Overdue and duplicated My Clients. It now sits
+   first, because it's the one module about the clinician's own work. */
 
 function Home() {
   const greeting = TODAY.getHours() < 12 ? 'Good morning' : 'Good afternoon';
@@ -398,6 +364,7 @@ function Home() {
       </div>
 
       <div className={'home-grid' + (three ? ' home-grid--three' : '')}>
+        <div className="home-span2"><ProductivityModule /></div>
         <div className="home-span2"><MyClientsModule /></div>
         <ApprovalsTasksModule />
         {wide(<CriticalInfoModule />)}
@@ -406,7 +373,6 @@ function Home() {
         <UpcomingAppointmentsModule />
         {wide(<PendingLabsModule />)}
         <AnnouncementsModule />
-        <div className="home-span2"><ProductivityModule /></div>
       </div>
     </div>
   );

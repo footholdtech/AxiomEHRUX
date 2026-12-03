@@ -389,15 +389,15 @@ def inst(iid, cid, sid, dos, *, by="ST-2003", done=(), anchor=None, status=None)
 
 INSTANCES = [
     # DeShawn Carter, discharging from New Foundations today (TODAY is
-    # 2026-09-22 in the prototype). The follow-up is already booked.
-    inst("SI-001", "CL-100235", "SVC-022", "2026-09-22", anchor="2026-09-22", done={"Post-Discharge Follow-Up": "2026-09-22"}),
+    # 2026-09-24 in the prototype). The follow-up is already booked.
+    inst("SI-001", "CL-100235", "SVC-022", "2026-09-24", anchor="2026-09-24", done={"Post-Discharge Follow-Up": "2026-09-24"}),
     inst("SI-002", "CL-100235", "SVC-005", "2026-09-15", done={"Psychotherapy Progress Note": "2026-09-15"}),
     inst("SI-003", "CL-100235", "SVC-005", "2026-09-08", done={"Psychotherapy Progress Note": "2026-09-08"}),
     inst("SI-004", "CL-100235", "SVC-025", "2026-03-02", by="ST-2004",
          done={"Service Plan": "2026-03-02", "PHQ": "2026-03-02", "Informed Consent": "2026-03-04", "Release of Information": "2026-03-04"}),
     # Samuel Weiss: his annual review is open, due on his enrollment
     # anniversary (enrolled 2021-11-30).
-    inst("SI-005", "CL-100239", "SVC-024", "2026-09-21", anchor="2021-11-30", done={"PHQ": "2026-09-21"}),
+    inst("SI-005", "CL-100239", "SVC-024", "2026-09-23", anchor="2021-11-30", done={"PHQ": "2026-09-23"}),
     inst("SI-006", "CL-100239", "SVC-001", "2026-09-14", done={"Psychotherapy Progress Note": "2026-09-14"}),
     # Emily Nguyen: weekly therapy, one of them before v3 took effect.
     inst("SI-007", "CL-100236", "SVC-001", "2026-09-17", done={"Psychotherapy Progress Note": "2026-09-17"}),

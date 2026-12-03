@@ -246,7 +246,7 @@ All fictional, and Horizon Wellness only.
   worker) isn't cleared for Part 2 records or for Peer Connect, so a few
   services are deliberately out of her reach.
 - **8 instances:**
-  - DeShawn Carter's open Residential Discharge, due 09/25/2026, with the
+  - DeShawn Carter's open Residential Discharge, due 09/27/2026, with the
     follow-up already booked;
   - Samuel Weiss's open Annual Treatment Review, due on his enrollment
     anniversary;

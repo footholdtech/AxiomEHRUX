@@ -65,7 +65,7 @@ for i, (first, pref, last, dob, gender, lang, unit) in enumerate(NEW):
     })
     vitals.append({
         "vitals_id": f"VIT-R{i + 1:03d}", "client_id": f"CL-{n}", "recorded_by_staff_id": "ST-2008",
-        "date_time": f"2026-09-{15 + i % 6:02d}T08:{10 + i * 3:02d}:00",
+        "date_time": f"2026-09-{17 + i % 6:02d}T08:{10 + i * 3:02d}:00",
         "height_in": 62 + (i * 5) % 12, "weight_lbs": 128 + (i * 17) % 70, "bmi": round(21.5 + (i * 1.7) % 8, 1),
         "temp_f": 98.2 + (i % 4) / 10, "pulse_bpm": 66 + (i * 7) % 24, "resp_rate": 14 + i % 4,
         "bp_systolic": 112 + (i * 9) % 30, "bp_diastolic": 70 + (i * 5) % 16, "o2_sat_pct": 96 + i % 4, "pain_scale": i % 3,
@@ -82,7 +82,7 @@ for i, (first, pref, last, dob, gender, lang, unit) in enumerate(NEW):
 # from their active attribute assignments; a new resident who is court
 # ordered or on probation gets the matching attribute, so the header's
 # attribute box and its Legal Status field never contradict each other.
-TODAY = "2026-09-22"
+TODAY = "2026-09-24"
 ASSIGN = json.loads((RD / "client_attribute_assignments.json").read_text())["records"]
 LEGAL_ATTR = {"Court Ordered Treatment": "ATTR-COURTORDERED", "Probation condition": "ATTR-PROBATION"}
 def legal_from_chart(cid):
@@ -103,7 +103,7 @@ for unit, cids in by_unit.items():
     for j, cid in enumerate(cids):
         building = "A" if site == "SITE-RES-A" else "B"
         admit_m, admit_d = 6 + (k * 5) % 4, 1 + (k * 11) % 27
-        if admit_m == 9:   # nobody is admitted after the pinned TODAY (09/22)
+        if admit_m == 9:   # nobody is admitted after the pinned TODAY (09/24)
             admit_d = min(admit_d, 18)
         beds.append({
             "client_id": cid, "site_id": site, "unit_id": sub_id, "unit_name": sub_name,
@@ -112,8 +112,8 @@ for unit, cids in by_unit.items():
             "attending_staff_id": ["ST-2002", "ST-2001"][k % 2],
             "admission_reason": REASONS[k % len(REASONS)],
             "legal_status": legal_from_chart(cid) if cid in dict(EXISTING) else LEGAL[k % len(LEGAL)],
-            # The discharge demo client leaves today (2026-09-22, the pinned TODAY).
-            "expected_discharge": "2026-09-22" if cid == "CL-100235" else f"2026-{10 + k % 3:02d}-{5 + (k * 7) % 22:02d}",
+            # The discharge demo client leaves today (2026-09-24, the pinned TODAY).
+            "expected_discharge": TODAY if cid == "CL-100235" else f"2026-{10 + k % 3:02d}-{5 + (k * 7) % 22:02d}",
             "precautions": PRECAUTIONS[k % len(PRECAUTIONS)],
         })
         if cid not in dict(EXISTING) and beds[-1]["legal_status"] in LEGAL_ATTR:
@@ -143,7 +143,7 @@ STATUS_TODAY = ["Present", "Present", "Present", None, "Present", "On leave", "P
 attendance = []
 subjects = [b["client_id"] for b in beds] + [d["dependent_id"] for d in dependents]
 for i, sid in enumerate(subjects):
-    attendance.append({"subject_id": sid, "date": "2026-09-21", "time": f"20:{30 + i:02d}",
+    attendance.append({"subject_id": sid, "date": "2026-09-23", "time": f"20:{30 + i:02d}",
                        "status": "Present", "by_staff_id": "ST-2005" if i % 2 else "ST-2004"})
     st = STATUS_TODAY[i % len(STATUS_TODAY)]
     parent = next((d["parent_client_id"] for d in dependents if d["dependent_id"] == sid), None)

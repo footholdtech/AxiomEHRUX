@@ -856,3 +856,59 @@ entry above. See `DUE-DATE-RULES-SPEC.md` for the reasoning.
   client's due dates; `sbDueFor` only counts birthday rules from the date
   of birth.
 - The storage key moved to `axiom-due-date-rules-v5`.
+
+## Productivity (2026-12-03)
+
+See `PRODUCTIVITY-SPEC.md`.
+
+- **Home › My Productivity**, first on the dashboard. It replaces the
+  artboard's old "Productivity" client list.
+  - Day, Week or Month, with previous and next.
+  - Expected, Billable so far, Remaining and % of Goal, with a pace badge.
+  - A bar chart over time (Table view, hover tooltips), and the work tiles.
+  - Hours or minutes, and an optional non-billable segment.
+  - Supervisors can switch to a direct report and see their totals.
+- **Client Summary › My Time With *client***: the slim version for one
+  client, and the last eight weeks together.
+- **AI Assistant**: a "What's my productivity for the week?" prompt, typed
+  billable-hours questions, and a client-only answer inside a chart.
+- **Billable time counts once the note is completed.** The goal is billable
+  time only.
+- **The goal comes from the HR position** (`positions`, `staff_positions`
+  with FTE), less time off.
+- **Agency settings** live in `productivity.json › config`. Admin ›
+  Productivity Goals is planned in the spec, not built.
+- **Chart colours:** `--chart-billable` (blue 500) and `--chart-nonbillable`
+  (orange 600) in `discharge.css`, validated with the data-viz validator.
+  The results are recorded there.
+- **Seed:** `tools/build-productivity-fixtures.py` adds about 930
+  appointments of history for Priya Raman and Jonathan Price to the shared
+  appointment list at load. Client pages show more past appointments as a
+  result.
+- **Known, not from this change:** Home overflows horizontally below about
+  1040px of width, because the My Clients table doesn't shrink. `main` has
+  the same overflow.
+
+## The pinned date moved to Thursday (2026-12-03)
+
+`TODAY` is now **Thursday 09/24/2026** (it was Tuesday 09/22), so the week in
+progress on Home's My Productivity has Monday to Wednesday of data. The move
+is a clean two-day shift: every generated fixture that pins the date moved
+with it, and every changed date in the regenerated fixtures moved exactly +2
+days.
+
+- **In the app:** `TODAY` in `10-data.jsx`, `NOTIF_NOW` in
+  `17-notifications.jsx`, and the preview sample in `45-ui-options.jsx`.
+- **In the generators:** `TODAY`/`NOW` in the attribute, header,
+  notification, residential, service and productivity generators.
+- **The stories are unchanged:** DeShawn Carter still discharges today, and
+  his Residential Discharge is now due 09/27. Maple Grove still shows one
+  discharging today.
+- **`MY_WEEK_APPTS` stays on weekdays:** Thursday and Friday, then Monday to
+  Wednesday.
+- **The hand-made appointment list didn't move.** `appointments.json` is the
+  shared synthetic dataset, a scatter across months with no "today" in it, so
+  it stays as it was.
+
+To move the date again, change those constants together and rerun every
+`tools/build-*.py`, then `build-refdata.py` and `build.py`.

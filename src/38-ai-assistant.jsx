@@ -39,6 +39,7 @@ const AI_PROMPTS = [
   { key: 'today', label: 'Prepare me for today', sub: 'Your appointments, what to know about each client, and what’s due', icon: 'uiCalendarToday' },
   { key: 'week', label: 'What’s scheduled for the week?', sub: 'Appointments for the next seven days, by day', icon: 'uiCalendarWeekNumbers' },
   { key: 'tasks', label: 'What tasks do I have outstanding?', sub: 'Open tasks, overdue first', icon: 'uiTaskListLTR' },
+  { key: 'productivity:week', label: 'What’s my productivity for the week?', sub: 'Billable hours against your goal, and what’s waiting on notes', icon: 'reports' },
 ];
 /* The chart's prompts name the client by the name they go by. */
 const aiChartPrompts = c => [
@@ -48,8 +49,13 @@ const aiChartPrompts = c => [
 ];
 /* Typed questions reach the same answers when they're clearly one of them;
    anything else is out of scope for the prototype. */
+/* Productivity questions name a period, or mean this week. Checked first:
+   "billable hours this week" is about productivity, not the calendar. */
+const aiPeriodOf = s => (/month/.test(s) ? 'month' : /\btoday\b|\bday\b|so far today/.test(s) ? 'day' : 'week');
+const AI_PRODUCTIVITY = /productiv|billable|\bhours\b|\bminutes\b|my goal|on pace|on track|behind/;
 const aiRoute = q => {
   const s = q.toLowerCase();
+  if (AI_PRODUCTIVITY.test(s)) return 'productivity:' + aiPeriodOf(s);
   if (/prepare|today|my day/.test(s)) return 'today';
   if (/week|schedul|calendar|appointment/.test(s)) return 'week';
   if (/task|outstanding|to.?do|overdue|due/.test(s)) return 'tasks';
@@ -67,6 +73,7 @@ const namesOther = (text, client) => {
 const aiChartRoute = (q, client) => {
   if (namesOther(q, client)) return 'elsewhere';
   const s = q.toLowerCase();
+  if (AI_PRODUCTIVITY.test(s) || /time (with|spent)/.test(s)) return 'time:' + (/week/.test(s) ? 'week' : 'month');
   if (/sentiment|feel|mood|theme|tone/.test(s)) return 'sentiment';
   if (/due|overdue|documentation|paperwork|unsigned|sign/.test(s)) return 'due';
   if (/prepare|prep|next session|next appointment|meet/.test(s)) return 'prep';
@@ -210,7 +217,7 @@ function AiDrawer({ client, onClose }) {
               <div className="aid-hello">{hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'}, {first}.</div>
               <p className="aid-scope">{client
                 ? 'Ask about ' + client.shortName + '. Answers come only from this chart, never from anyone else’s, and nothing on it changes unless you change it.'
-                : 'Ask about your clients, schedule and tasks. Answers come only from what you can already open, and nothing on a chart changes unless you change it.'}</p>
+                : 'Ask about your clients, schedule, tasks and productivity. Answers come only from what you can already open, and nothing on a chart changes unless you change it.'}</p>
               <div className="aid-prompts">
                 {prompts.map(p => (
                   <button key={p.key} type="button" className="aid-prompt" onClick={() => ask(p.label, p.key)}>
@@ -234,7 +241,7 @@ function AiDrawer({ client, onClose }) {
           )}
           <div className="aid-compose">
             <textarea ref={inputRef} className="aid-input" rows={2} value={q} aria-label={'Ask ' + title}
-              placeholder={client ? 'Ask about ' + client.shortName + '…' : 'Ask about your clients, schedule or tasks…'}
+              placeholder={client ? 'Ask about ' + client.shortName + '…' : 'Ask about your clients, schedule, tasks or productivity…'}
               onChange={e => setQ(e.target.value)}
               onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(q); } }} />
             <Tooltip label={q.trim() ? 'Send' : 'Type a question first'} placement="top">
@@ -278,15 +285,19 @@ function AiAnswer({ msg, client, onOpenClient, onGo }) {
     : msg.kind === 'sentiment' ? <AiSentiment client={client} onGo={onGo} />
     : msg.kind === 'due' ? <AiDue client={client} onGo={onGo} />
     /* Declined without saying whether that person is a client here. */
+    : String(msg.kind).indexOf('time:') === 0 ? <AiClientTime client={client} kind={msg.kind.split(':')[1]} />
     : msg.kind === 'elsewhere' ? <p>While {n}’s chart is open, I can only answer about {n}. To ask about someone else, open their chart.</p>
     : msg.kind === 'mine' ? <p>While {n}’s chart is open, I can only answer about {n}. For your caseload, schedule or tasks, use <b>Close Chart</b> above. It takes you Home, where I can answer about your own work.</p>
     : <p>I can’t answer that in this prototype. In the product, I’d answer from {n}’s chart only. Here, try one of the suggested questions below.</p>
   ) : msg.kind === 'today' ? <AiToday onOpen={onOpenClient} />
     : msg.kind === 'week' ? <AiWeek onOpen={onOpenClient} />
     : msg.kind === 'tasks' ? <AiTasks onOpen={onOpenClient} onGo={onGo} />
+    : String(msg.kind).indexOf('productivity:') === 0 ? <AiProductivity kind={msg.kind.split(':')[1]} />
     : <p>I can’t answer that in this prototype. In the product, I’d answer from the records you can open. Here, try one of the suggested questions below.</p>;
   const sources = client
-    ? { prep: n + '’s appointments, documents, assessments, attributes and diagnoses', sentiment: 'Your signed notes on ' + n + '’s chart', due: n + '’s assessments, service plan, tasks and your notes' }[msg.kind]
+    ? (String(msg.kind).indexOf('time:') === 0 ? 'Your appointments and notes on ' + n + '’s chart'
+      : { prep: n + '’s appointments, documents, assessments, attributes and diagnoses', sentiment: 'Your signed notes on ' + n + '’s chart', due: n + '’s assessments, service plan, tasks and your notes' }[msg.kind])
+    : String(msg.kind).indexOf('productivity:') === 0 ? 'Your appointments, notes and your position’s productivity goal'
     : { today: 'Calendar, notifications, client attributes and assessments', week: 'Calendar', tasks: 'Notifications' }[msg.kind];
   const copy = () => {
     const text = ref.current ? ref.current.innerText : '';
@@ -399,6 +410,47 @@ function AiTasks({ onOpen, onGo }) {
       <p>You have <b>{open.length} open task{open.length === 1 ? '' : 's'}</b>{overdue.length ? ', ' + overdue.length + ' overdue' : ''}.</p>
       {group('Overdue', overdue)}{group('Due this week', week)}{group('Later or no due date', later)}
       <p className="aid-more"><button className="lnk" onClick={() => onGo('/notifications/task')}>Open your tasks in Notifications</button> to work through them.</p>
+    </React.Fragment>
+  );
+}
+
+/* "What's my productivity for the week?" / "How many billable hours do I
+   have this month?" Read from the same summary as Home's My Productivity
+   (57-productivity.jsx), so the two always agree. */
+function AiProductivity({ kind }) {
+  const p = prodPeriod(kind, 0);
+  const s = prodSummary(ME.id, p);
+  const h = m => prodFmt(m, 'hr');
+  if (!s.goal) return <p>Your position doesn’t have a productivity goal, so there’s nothing to measure against.</p>;
+  const span = kind === 'day' ? 'today' : kind === 'week' ? 'this week (' + prodPeriodLabel(p).replace('Week of ', '') + ')' : 'this month';
+  const pace = s.paceState && PROD_PACE[s.paceState].label.toLowerCase();
+  return (
+    <React.Fragment>
+      <p>You have <b>{h(s.billable)} billable</b> {span}{kind !== 'day' ? <React.Fragment>, <b>{prodPct(s.percent)}</b> of your {h(s.expected)} goal</React.Fragment> : null}.
+        {kind !== 'day' && s.expectedToDate > 0 && <React.Fragment> By the end of yesterday you were expected to have {h(s.expectedToDate)}, so you’re <b>{pace}</b>.{prodCatchesUp(s) ? ' Completing your open notes would put you back on pace.' : ''}</React.Fragment>}</p>
+      <ul className="aid-list">
+        {s.pending > 0 && <li><span className="aid-what"><b>{h(s.pending)}</b> more counts once you complete {plural(s.notesOpen, 'incomplete note')}.</span></li>}
+        {s.scheduled > 0 && <li><span className="aid-what"><b>{h(s.scheduled)}</b> of billable appointments are still scheduled {kind === 'day' ? 'today' : 'this ' + kind}.</span></li>}
+        {kind !== 'day' && <li><span className="aid-what">{s.remaining ? <React.Fragment><b>{h(s.remaining)}</b> to go to reach your goal.</React.Fragment> : 'You’ve met your goal.'}</span></li>}
+        <li><span className="aid-what">{plural(s.apptsDone, 'appointment')} completed, {plural(s.noShows, 'no-show')}, {plural(s.notesDone, 'note')} completed{s.notesLate ? ', ' + s.notesLate + ' of them late' : ''}.</span></li>
+        {s.timeOff.length > 0 && <li><span className="aid-what">Your goal is lowered for {crOr(s.timeOff.map(t => t.label + ' on ' + fmtDate(t.date)))}.</span></li>}
+      </ul>
+      <p className="aid-more">Billable time counts once the note is completed. The goal is {s.goal.base} hours a week for {s.goal.position}{s.goal.fte !== 1 ? ' at ' + Math.round(s.goal.fte * 100) + '% FTE' : ''}, set by {AGENCY.name}.</p>
+    </React.Fragment>
+  );
+}
+
+/* In a chart: only the time spent with this client. */
+function AiClientTime({ client, kind }) {
+  const s = prodSummary(ME.id, prodPeriod(kind, 0), { clientId: client.client_id });
+  const h = m => prodFmt(m, 'hr');
+  return (
+    <React.Fragment>
+      <p>This {kind}, you’ve provided <b>{h(s.billable)} of billable services</b> to {client.shortName}{s.pending ? <React.Fragment>, and <b>{h(s.pending)}</b> more is waiting on {plural(s.notesOpen, 'incomplete note')}</React.Fragment> : null}.</p>
+      <ul className="aid-list">
+        <li><span className="aid-what">{plural(s.apptsDone, 'appointment')} completed{s.noShows ? ', ' + plural(s.noShows, 'no-show') : ''}, {plural(s.notesDone, 'note')} completed.</span></li>
+      </ul>
+      <p className="aid-more">For your productivity across all your clients, use <b>Close Chart</b> above and ask from Home.</p>
     </React.Fragment>
   );
 }

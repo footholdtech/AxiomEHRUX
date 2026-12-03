@@ -32,7 +32,7 @@ clients, staff, meds, rx_seed, vit_seed = (load("clients.json"), load("staff.jso
     load("medications.json"), load("prescriptions.json"), load("vitals.json"))
 msgs = load("messages_staff_to_staff.json")
 
-TODAY = dt.date(2026, 9, 22)          # the app pins "today" to the same date
+TODAY = dt.date(2026, 9, 24)          # the app pins "today" to the same date
 
 def seed(s):                           # FNV-1a, same hash as the app
     h = 2166136261

@@ -19,7 +19,7 @@
 
 const NOTIF_EVT = 'axiom-notifs-changed';
 /* The prototype's "now" — the same instant the fixture generator used. */
-const NOTIF_NOW = new Date('2026-09-22T16:00:00');
+const NOTIF_NOW = new Date('2026-09-24T16:00:00');
 const NSESSION = {
   read: {},        // id -> bool, overrides the fixture
   status: {},      // id -> alert follow-up status
