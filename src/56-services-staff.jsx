@@ -60,10 +60,27 @@ function sbAnchorFor(anchor, client, inst) {
   if ((anchor === 'program-enroll' || anchor === 'client-enroll') && client.enrollment_date) return inst.anchor_date && inst.anchor_date !== inst.date_of_service ? inst.anchor_date : client.enrollment_date;
   return inst.anchor_date || inst.date_of_service;
 }
+/* The last time any of these documents was completed for the client, on
+   any of their services. A rule counted from a document starts there. */
+function sbLastCompleted(cid, docs) {
+  let last = null, name = null;
+  sbInstancesFor(cid).forEach(i => {
+    const v = sbInstVersion(i);
+    if (!v) return;
+    i.steps.forEach(st => {
+      const def = v.config.steps.find(x => x.step_id === st.step_id);
+      if (def && def.kind === 'Document' && docs.indexOf(def.name) !== -1 && st.status === 'done' && st.done_on && (!last || st.done_on > last)) { last = st.done_on; name = def.name; }
+    });
+  });
+  return last ? { date: last, name } : null;
+}
 function sbDueFor(rule, client, inst) {
   if (!rule) return null;
-  /* An age rule counts from the birthday it names. */
-  const anchor = crIsAge(rule) ? (client.dob ? isoOf(crBirthday(client.dob, rule.age)) : null) : sbAnchorFor(rule.anchor, client, inst);
+  /* An age rule counts from the birthday it names; a document rule from the
+     last completion of one of its documents, so nothing is due before one. */
+  const anchor = crIsAge(rule) ? (client.dob ? isoOf(crBirthday(client.dob, rule.age)) : null)
+    : crIsDoc(rule) ? (sbLastCompleted(client.client_id, rule.docs) || {}).date
+    : sbAnchorFor(rule.anchor, client, inst);
   if (!anchor) return null;
   const list = crSchedule(rule, anchor, rule.repeat ? 60 : 1);
   const dos = new Date(inst.date_of_service + 'T00:00:00');
@@ -315,6 +332,11 @@ function ClientServicesPage({ client, onOpenTab }) {
                             {isDone ? ' · done ' + fmtDate(rec.done_on) : ''}
                             {!isDone && st.required && dl && own.length ? ' · then ' + own.map(crName).join(', ') : ''}
                             {!isDone && !dl && own.length ? ' · ' + own.map(crName).join(', ') : ''}
+                            {/* Counted from another document: say which, so the date makes sense. */}
+                            {!isDone && !dl && own[0] && crIsDoc(own[0]) && (() => {
+                              const from = sbLastCompleted(client.client_id, own[0].docs);
+                              return from ? ' · counted from the ' + from.name + ' completed ' + fmtDate(from.date) : ' · not due until ' + crOr(own[0].docs) + ' is completed';
+                            })()}
                           </span>
                         </span>
                         {!isDone && due && <SbDueBadge due={due} />}

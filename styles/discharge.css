@@ -396,6 +396,28 @@
 }
 .rds-checkbox input:indeterminate + .rds-checkbox__box svg { display: none; }
 
+/* Dark mode, light-hued themes (cyan, yellow). The DS check is
+   `foreground-interactive-inverse-selected` = theme-fg-default, which for these
+   two themes is DARK in both modes, while dark mode steps the fill down to
+   bg-600 and hover to bg-800 — a dark check on dark teal measured 2.0:1 on
+   hover (5.1:1 at rest, and it read as a hole). Inverting the check alone
+   isn't enough: white on cyan bg-600 is 2.97:1, under the 3:1 non-text
+   minimum. So the fill steps down one more (hover → bg-800, pressed → bg-1000)
+   and the check takes the dark-mode inverse foreground (bg-50, near white):
+   cyan 7.2:1 at rest / 14:1 hover, yellow 12.5:1 / 17:1. bg-800 is also the
+   dark selected-row colour, so the checked box keeps the unchecked box's own
+   edge (`border-input-control-secondary-default`, #D9D9D9 in dark) or it would
+   vanish into a selected row. Every other theme's check is already white on a
+   dark fill, so they're untouched. */
+[data-mode="dark"]:is([data-theme="cyan"], [data-theme="yellow"]) .rds-checkbox input:is(:checked, :indeterminate):not(:disabled) + .rds-checkbox__box {
+  background: var(--background-interactive-primary-hover); border-color: var(--border-input-control-secondary-default);
+  color: var(--foreground-interactive-inverse-default);
+}
+[data-mode="dark"]:is([data-theme="cyan"], [data-theme="yellow"]) .rds-checkbox input:checked:not(:disabled) + .rds-checkbox__box svg { color: var(--foreground-interactive-inverse-default); }
+[data-mode="dark"]:is([data-theme="cyan"], [data-theme="yellow"]) .rds-checkbox:hover input:is(:checked, :indeterminate):not(:disabled) + .rds-checkbox__box {
+  background: var(--background-interactive-primary-pressed); border-color: var(--border-input-control-secondary-default);
+}
+
 /* ================= Generated summary (PDF preview) ================= */
 .pdf-scrim { background: rgba(0, 0, 0, 0.55); }
 .pdf-shell { position: fixed; z-index: 85; inset: 3vh 4vw; display: flex; flex-direction: column;
@@ -513,13 +535,15 @@
 /* --- identity row (both variants) --- */
 .cph-top {
   display: flex; align-items: center; gap: var(--sp-2xl);   /* spacing/lg = 24 */
-  padding: var(--sp-lg) var(--sp-2xl) var(--sp-md);          /* pt 16 / px 24 / pb 12 */
+  /* Tightened 2026-12-18 from the DS's 16 / 24 / 12: the header pins under
+     the top bar, so every pixel here is taken from the page on every scroll. */
+  padding: var(--sp-md) var(--sp-2xl) var(--sp-xs);          /* pt 12 / px 24 / pb 8 */
 }
 /* The DS frame fixes this column at 280px, which stacks long names after two
    words and strands the status pill mid-row. Sizing to content instead: the
    name takes the width it needs and the pill sits directly after it. */
 .cph-identity { display: flex; align-items: flex-start; gap: var(--sp-sm); flex: 0 1 auto; min-width: 0; }
-.cph-demo { display: flex; flex-direction: column; gap: 7px; flex: 1 0 0; min-width: 0; }  /* 7px raw, no token */
+.cph-demo { display: flex; flex-direction: column; gap: var(--sp-3xs); flex: 1 0 0; min-width: 0; }  /* DS has 7px raw; 4 to save height */
 .cph-nameline { display: flex; align-items: center; gap: var(--sp-sm); }
 .cph-name {
   /* font/heading/display md — Guyot Headline Regular 20 / 32. The 20px and the
@@ -555,7 +579,7 @@
 .cph-dob span { font-weight: 400; }
 
 /* --- action row + tab row --- */
-.cph-nav { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: var(--sp-md); }
+.cph-nav { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: var(--sp-xs); }
 .cph-actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--sp-sm); }
 .cph-icon-btn {
   display: grid; place-items: center; flex: none; cursor: pointer;
@@ -677,7 +701,7 @@
 /* --- Clinical Info strip (both variants) --- */
 .cph-clinical {
   display: flex; align-items: center; gap: var(--sp-md);
-  padding: var(--sp-2xs) var(--sp-xl);
+  padding: var(--sp-3xs) var(--sp-xl);
   background: var(--background-surface-tertiary);
   border-top: 1px solid var(--border-tertiary);
 }
@@ -707,17 +731,30 @@
 /* Narrow header (its own width < 860px — set in ClientPageHeader, not by the
    viewport, so it also applies beside an open left nav): the identity stacks
    over the actions, and the actions wrap instead of overlapping the name. */
-.cph--narrow .cph-top { flex-direction: column; align-items: stretch; }
+.cph--narrow .cph-top { flex-direction: column; align-items: stretch; gap: var(--sp-sm); }
 .cph--narrow .cph-identity { width: auto; }
 .cph--narrow .cph-actions { justify-content: flex-start; flex-wrap: wrap; }
 .cph--narrow .cph-navrow { flex-wrap: wrap; }
+/* Stacked, the header ran to 300px+ — over half a laptop-height viewport —
+   so the narrow layout packs tighter (2026-12-18):
+   - pronouns and DOB share one line under the name;
+   - collapsed, Expand Details sits at the end of the action row instead of
+     on a row of its own (it wraps below only if the row is full). Expanded
+     keeps its own row, because the quick-view pills need the width. */
+.cph--narrow:not(.cph--compact) .cph-demo { flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: var(--sp-md); row-gap: var(--sp-3xs); }
+.cph--narrow:not(.cph--compact) .cph-nameline,
+.cph--narrow:not(.cph--compact) .cph-attrline { flex-basis: 100%; }
+.cph--narrow:not(.cph--compact):not(.cph--expanded) .cph-nav { flex-direction: row; flex-wrap: wrap; align-items: center; }
+.cph--narrow:not(.cph--compact):not(.cph--expanded) .cph-actions { flex: 0 0 auto; max-width: 100%; }
+.cph--narrow:not(.cph--compact):not(.cph--expanded) .cph-navrow { flex: 1 0 auto; }
 
 /* ================= Chart chrome =================
  * Breadcrumbs + client header. Artboard 4433:94068 puts these in the content
  * container at its FULL width, with only the body beneath them inset — so this
  * frames the page instead of sitting inside it, and `.content`'s own 24px
  * padding must not apply. Sticky so the header pins under the top bar while
- * the page scrolls; the header folds itself to collapsed on first scroll.
+ * the page scrolls; scrolled, it condenses (smaller, nothing hidden; see
+ * "Condensed client header" at the end of this file).
  */
 .chart-chrome {
   position: sticky; top: var(--topnav-h); z-index: 26;
@@ -726,7 +763,7 @@
 }
 /* The docked rail overlays the viewport, so the chrome shifts with it. */
 .app.nav-open .chart-chrome { margin-left: 234px; }
-.chart-chrome .breadcrumbs { margin: 0; padding: var(--sp-md) var(--sp-2xl); }
+.chart-chrome .breadcrumbs { margin: 0; padding: var(--sp-xs) var(--sp-2xl); }   /* 8, was 12: see .cph-top */
 /* It is chrome now — the page below brings its own top padding. */
 .chart-chrome .cph { margin-bottom: 0; }
 
@@ -1073,6 +1110,9 @@
   gap: var(--sp-lg); align-items: start;
 }
 .home-span2 { grid-column: 1 / -1; }
+/* Grid items default to min-width: auto; a wide table inside must scroll in
+   its .table-wrap, never stretch the track. */
+.home-grid > * { min-width: 0; }
 .home-grid--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .home-span-wide { grid-column: span 2; display: flex; }
 .home-span-wide > .panel { flex: 1; min-width: 0; margin-bottom: 0; }
@@ -1152,7 +1192,10 @@
 .ann-body { font-size: 12.5px; line-height: 1.5; color: var(--foreground-secondary); margin-top: 2px; }
 .ann-ack { flex: none; white-space: nowrap; }
 
-@media (max-width: 1100px) { .home-grid { grid-template-columns: 1fr; } .msgr { grid-template-columns: 1fr; } .msgr-list { border-right: none; padding-right: 0; border-bottom: 1px solid var(--divider-primary); padding-bottom: var(--sp-xs); } }
+/* minmax(0, 1fr), not 1fr: a bare 1fr track has an auto minimum, so the
+   My Clients table's min-content width (~1000px) widened the single column
+   and the whole page scrolled sideways below ~1040px. */
+@media (max-width: 1100px) { .home-grid { grid-template-columns: minmax(0, 1fr); } .msgr { grid-template-columns: 1fr; } .msgr-list { border-right: none; padding-right: 0; border-bottom: 1px solid var(--divider-primary); padding-bottom: var(--sp-xs); } }
 
 
 /* `.panel + .panel { margin-top }` is right for a stacked column and wrong for
@@ -2023,9 +2066,14 @@
 .cph--compact .cph-name { font-size: 17px; line-height: 24px; }
 .cph--compact .cph-pronouns, .cph--compact .cph-dob { font-size: 13px; line-height: 18px; }
 .cph--compact .cph-dob { width: 100%; }
-.cph--compact .cph-dob .cph-toggle { padding: 0 var(--sp-2xs); min-width: 0; font-size: 13px; line-height: 18px; }
+/* The toggle rides the 18px DOB line, but its target is 24px (WCAG 2.5.8):
+   3px of padding above and below, cancelled by an equal negative margin so
+   the line doesn't grow. */
+.cph--compact .cph-dob .cph-toggle { padding: 3px var(--sp-2xs); margin: -3px 0; min-height: 24px; min-width: 0; font-size: 13px; line-height: 18px; }
+/* 32px tall, the same as the round action buttons below it (was 26px, which
+   only just cleared WCAG 2.5.8's 24px minimum). */
 .cph-chat--compact { position: absolute; top: var(--sp-md); right: var(--sp-md); z-index: 1;
-  min-width: 0; padding: 4px 10px; gap: 4px; font-size: 12px; line-height: 16px; }
+  min-width: 0; min-height: 32px; padding: var(--sp-2xs) var(--sp-sm); gap: 4px; font-size: 12px; line-height: 16px; }
 .cph--compact .cph-nav { gap: var(--sp-xs); }
 .cph--compact .cph-actions { justify-content: flex-start; flex-wrap: nowrap; gap: var(--sp-2xs); }
 /* 32px visual — still a comfortable target (WCAG 2.5.8 asks 24) — down from 34. */
@@ -2038,12 +2086,12 @@
 .cph--compact .cph-pager-count { display: none; }
 .cph--compact .cph-detail-inner { padding: 0 var(--sp-md) var(--sp-sm); gap: var(--sp-md); }
 /* Clinical Info: one line that scrolls sideways instead of four that wrap. */
-.cph--compact .cph-clinical { padding: var(--sp-2xs) var(--sp-md); gap: var(--sp-xs); }
+.cph--compact .cph-clinical { padding: var(--sp-3xs) var(--sp-md); gap: var(--sp-xs); }
 .cph--compact .cph-clinical-items { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
 .cph--compact .cph-clinical-items::-webkit-scrollbar { display: none; }
 .cph--compact .cph-pronouns { display: flex; align-items: center; gap: var(--sp-xs); }
 @media (max-width: 540px) {
-  .chart-chrome .breadcrumbs { padding: var(--sp-sm) var(--sp-md); }
+  .chart-chrome .breadcrumbs { padding: var(--sp-xs) var(--sp-md); }
   /* Page body: tighter gutters so cards get the width. */
   .content { padding: var(--sp-md); }
   .acc-body { padding: var(--sp-md); }
@@ -2692,7 +2740,8 @@ body.is-col-resizing { cursor: col-resize; user-select: none; }
 .cr-filter { flex: 0 0 180px; }
 .cr-filter--wide { flex-basis: 260px; }
 .cr-table td.wrap { white-space: normal; }
-.cr-table .cr-col-name { min-width: 280px; }
+/* No fixed width on the Rule column (was min-width 280px): it shares the
+   table's width and wraps like the others. */
 .cr-table .chc-list-name { text-align: left; }
 /* A 320px basis, not 0: on a phone the actions wrap under the title
    instead of squeezing the description into a strip beside them. */
@@ -2731,6 +2780,11 @@ body.is-col-resizing { cursor: col-resize; user-select: none; }
 .cr-applied-empty { font-size: 13px; line-height: 19px; color: var(--foreground-secondary); font-style: italic; }
 .cr-when { width: 110px; }
 .cr-anchor--age { width: 170px; }
+/* "after the completion of [documents]": the picker gets the room. */
+.cr-anchor--doc { width: 160px; }
+.cr-pick.cr-pick--docs { width: 440px; }
+/* Start date override: the roles that may use it, under the toggle. */
+.cr-override { display: flex; flex-direction: column; gap: var(--sp-xs); margin-top: var(--sp-sm); }
 /* Which Clients?: each "and …" line is one more condition, all AND-ed. */
 .cr-scope-type { width: 190px; }
 .cr-pick { width: 320px; max-width: 100%; }
@@ -2998,20 +3052,20 @@ body.is-col-resizing { cursor: col-resize; user-select: none; }
 .prod-legend span { display: inline-flex; align-items: center; gap: 6px; }
 .prod-key { display: inline-block; width: 12px; height: 12px; border-radius: 3px; flex: none; }
 .prod-key--billable { background: var(--chart-billable); }
-.prod-key--pending { background: var(--background-surface-primary); border: 2px solid var(--chart-billable); }
-.prod-key--scheduled { background: var(--background-surface-primary); border: 2px dashed var(--chart-billable); }
+.prod-key--pending { background: var(--background-surface-primary); border: 1.5px solid var(--chart-billable); }
+.prod-key--scheduled { background: var(--background-surface-primary); border: 1.5px dashed var(--chart-billable); }
 .prod-key--non { background: var(--chart-nonbillable); }
-.prod-key--goal { height: 0; border-radius: 0; border-top: 2px dashed var(--foreground-primary); }
+.prod-key--goal { height: 0; border-radius: 0; border-top: 1.5px solid var(--foreground-secondary); }
 .prod-plot { position: relative; }
-.prod-svg { display: block; width: 100%; height: 200px; overflow: visible; }
+.prod-svg { display: block; width: 100%; height: 132px; overflow: visible; }
 .prod-grid { stroke: var(--chart-grid); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .prod-axis { font-size: 11px; fill: var(--chart-axis); }
 .prod-axis.is-today { font-weight: 600; fill: var(--foreground-primary); }
 .prod-fill--billable { fill: var(--chart-billable); }
-.prod-fill--pending { fill: var(--background-surface-primary); stroke: var(--chart-billable); stroke-width: 2; vector-effect: non-scaling-stroke; }
-.prod-fill--scheduled { fill: var(--background-surface-primary); stroke: var(--chart-billable); stroke-width: 2; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
+.prod-fill--pending { fill: var(--background-surface-primary); stroke: var(--chart-billable); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.prod-fill--scheduled { fill: var(--background-surface-primary); stroke: var(--chart-billable); stroke-width: 1.5; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
 .prod-fill--non { fill: var(--chart-nonbillable); }
-.prod-goal { stroke: var(--foreground-primary); stroke-width: 2; stroke-dasharray: 5 3; vector-effect: non-scaling-stroke; }
+.prod-goal { stroke: var(--foreground-secondary); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .prod-hit { fill: transparent; }
 .prod-bar.is-hover .prod-hit { fill: var(--background-interactive-tertiary-hover); opacity: 0.5; }
 .prod-tip {
@@ -3036,3 +3090,129 @@ body.is-col-resizing { cursor: col-resize; user-select: none; }
 .prod-spark-axis { display: flex; justify-content: space-between; font-size: 11px; color: var(--foreground-secondary); }
 .prod-spark-tip { font-size: 12px; line-height: 16px; color: var(--foreground-secondary); }
 .prod-spark-tip b { color: var(--foreground-primary); }
+
+/* ================= Internal Notes page (39-internal-notes.jsx) =================
+   A client page with History and Input sections (AX2-10730). The toolbar
+   follows production's CRM › Prospective Clients: search left, filters
+   right; with 2+ rows checked the bulk buttons take their place. */
+.in-page { display: flex; flex-direction: column; }
+.in-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-sm) var(--sp-md); margin-bottom: var(--sp-md); min-height: 36px; }
+.in-search { flex: 0 1 340px; min-width: 220px; }
+.in-filter { flex: 0 0 170px; }
+.in-filter--topic { flex-basis: 220px; }
+.in-table th { padding: 0; }
+.in-table th.in-col-check, .in-table th.in-col-act { padding: 10px var(--sp-md); }
+.in-th { display: inline-flex; align-items: center; gap: 4px; width: 100%; padding: 10px var(--sp-md); background: none; border: none; cursor: pointer;
+  font: inherit; font-size: 12px; font-weight: 600; color: var(--foreground-secondary); text-align: left; white-space: nowrap; }
+.in-th:hover { color: var(--foreground-primary); }
+.in-th.is-on { color: var(--foreground-primary); }
+.in-th-ico { flex: none; color: var(--foreground-secondary); }
+.in-col-check { width: 44px; }
+/* Unread dot sits in the gap between the checkbox and the topic, so topics
+   stay aligned whether or not a row is unread. */
+.in-table td.in-col-topic { position: relative; }
+.in-col-topic .cn-dot { position: absolute; left: -5px; top: 50%; transform: translateY(-50%); }
+.in-table td.in-col-body { min-width: 240px; white-space: normal; }
+.in-col-info { font-size: 13px; }
+.in-table tr.is-selected > td { background: var(--background-interactive-tertiary-selected); }
+/* The Action cell IS the Select menu: label left, arrow right, hover fill
+   across the cell, no bordered button. */
+.in-table td.in-col-act { padding: 0; width: 120px; }
+.in-act { display: block; height: 100%; }
+.in-select { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-xs); width: 100%; min-height: 44px; padding: 0 var(--sp-md);
+  background: none; border: none; cursor: pointer; font: inherit; font-size: 14px; color: var(--foreground-primary); }
+.in-select:hover, .in-select[aria-expanded="true"] { background: var(--background-interactive-tertiary-hover); }
+.in-empty { padding: var(--sp-xl) var(--sp-md); text-align: center; font-size: 14px; color: var(--foreground-secondary); }
+.in-pager { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-sm); margin-top: var(--sp-md); font-size: 13px; color: var(--foreground-secondary); }
+.in-size { width: 84px; }
+.in-pages { display: inline-flex; align-items: center; gap: 2px; }
+.in-pages .icon-btn:disabled { opacity: .35; cursor: not-allowed; }
+.in-page-btn { min-width: 32px; height: 32px; padding: 0 6px; border: none; border-radius: var(--radius-sm); background: none; cursor: pointer; font: inherit; color: var(--foreground-primary); }
+.in-page-btn:hover { background: var(--background-interactive-tertiary-hover); }
+.in-page-btn.is-on { background: var(--background-interactive-tertiary-selected); font-weight: 600; }
+.in-page-gap { min-width: 24px; text-align: center; }
+.in-form { display: flex; flex-direction: column; gap: var(--sp-md); }
+.in-form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-md); }
+.in-text { width: 100%; resize: vertical; }
+.in-form-acts { display: flex; gap: var(--sp-sm); }
+.in-confirm { margin: 0; font-size: 14px; line-height: 20px; color: var(--foreground-primary); }
+.cn-panel-acts { display: inline-flex; align-items: center; gap: var(--sp-xs); }
+@media (max-width: 640px) {
+  .in-form-row { grid-template-columns: 1fr; }
+  .in-search, .in-filter, .in-filter--topic { flex: 1 1 100%; }
+}
+
+/* ================= Pinned table columns (2026-12-18) =================
+ * See src/05-table-pins.jsx. `pin-first` pins a person column left;
+ * `pin-act` pins the actions column right. Separate borders, because with
+ * collapsed borders a sticky cell's row line stays behind when it scrolls.
+ * Everything below is wrapped in :where() so it has no specificity of its
+ * own: a row's hover, selected or current background still wins, through
+ * --pin-bg.
+ */
+.data-table.pin-first, .data-table.pin-act { border-collapse: separate; border-spacing: 0; }
+:where(.pin-first > thead > tr, .pin-first > tbody > tr) > :where(:first-child:not([colspan])),
+:where(.pin-act > thead > tr, .pin-act > tbody > tr) > :where(:last-child:not([colspan])) {
+  position: sticky; z-index: 1;
+  background: var(--pin-bg, var(--background-surface-primary));
+}
+:where(.pin-first > thead > tr, .pin-first > tbody > tr) > :where(:first-child:not([colspan])) { left: 0; }
+:where(.pin-act > thead > tr, .pin-act > tbody > tr) > :where(:last-child:not([colspan])) { right: 0; }
+.data-table tbody tr:hover { --pin-bg: var(--background-surface-secondary); }
+.in-table tr.is-selected { --pin-bg: var(--background-interactive-tertiary-selected); }
+/* The shadow: shadow/lg cast from a box taller than the cell, clipped to the
+   one side that faces the scrolling content, so rows join without seams. */
+:where(.pin-first > thead > tr, .pin-first > tbody > tr) > :where(:first-child:not([colspan]))::after,
+:where(.pin-act > thead > tr, .pin-act > tbody > tr) > :where(:last-child:not([colspan]))::after {
+  content: ''; position: absolute; top: -12px; bottom: -12px; left: 0; right: 0; pointer-events: none;
+  box-shadow: var(--shadow-lg); opacity: 0; transition: opacity var(--dur) var(--ease);
+}
+:where(.pin-first > thead > tr, .pin-first > tbody > tr) > :where(:first-child:not([colspan]))::after { clip-path: inset(12px -16px 12px 100%); }
+:where(.pin-act > thead > tr, .pin-act > tbody > tr) > :where(:last-child:not([colspan]))::after { clip-path: inset(12px 100% 12px -16px); }
+.table-wrap.pin-l :where(.pin-first > thead > tr, .pin-first > tbody > tr) > :where(:first-child:not([colspan]))::after,
+.table-wrap.pin-r :where(.pin-act > thead > tr, .pin-act > tbody > tr) > :where(:last-child:not([colspan]))::after { opacity: 1; }
+
+/* ================= Condensed client header (2026-12-18) =================
+ * Tablet and desktop only (never with .cph--compact, which is the phone
+ * layout itself). While the page is scrolled, the header takes the phone
+ * header's sizes, keeps its own breakpoint's arrangement, and hides
+ * nothing. The glide between the two is cphFlip in 30-chrome.jsx; nothing
+ * here transitions, so the animation always starts from the real layout.
+ * Sizes are the .cph--compact values.
+ */
+.cph--condensed .cph-top { padding-top: var(--sp-xs); padding-bottom: var(--sp-xs); }
+.cph--condensed:not(.cph--narrow) .cph-top { gap: var(--sp-lg); }   /* 16, was 24: room for Expand Details beside the actions */
+.cph--condensed .cph-identity { gap: var(--sp-xs); align-items: center; }
+/* Avatar M (28px), the phone size. Avatar sets its size inline, hence !important. */
+.cph--condensed .cph-identity > .avatar { width: 28px !important; height: 28px !important; font-size: 12px !important; }
+/* Pronouns and DOB share the line under the name. A grid, not a wrapping
+   row: a wrapping row reports its one-line width as its size, which made
+   the identity column claim room the actions need. */
+.cph--condensed .cph-demo { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: center; column-gap: var(--sp-md); row-gap: 2px; }
+.cph--condensed .cph-nameline, .cph--condensed .cph-attrline { grid-column: 1 / -1; }
+.cph--condensed .cph-nameline { gap: var(--sp-xs); }
+.cph--condensed .cph-name { font-size: 17px; line-height: 24px; }
+.cph--condensed .cph-pronouns, .cph--condensed .cph-dob { font-size: 13px; line-height: 18px; }
+.cph--condensed .cph-attrind { gap: var(--sp-2xs); padding: var(--sp-2xs) var(--sp-xs); min-height: 28px; border-radius: var(--radius-sm); }
+.cph--condensed .cph-attrind svg, .cph--condensed .cph-attrind .attr-img { width: 16px; height: 16px; }
+.cph--condensed .cph-attrline { margin-top: 0; }
+/* 32px buttons — still well above WCAG 2.5.8's 24px. */
+.cph--condensed .cph-actions { gap: var(--sp-2xs); }
+.cph--condensed .cph-icon-btn { width: 32px; height: 32px; padding: 0; }
+.cph--condensed .cph-icon-btn svg { width: 18px; height: 18px; }
+.cph--condensed .cph-divider { height: 24px; }
+.cph--condensed .cph-chat { min-height: 32px; padding: var(--sp-2xs) var(--sp-sm); font-size: 12px; line-height: 16px; }
+.cph--condensed .cph-chat svg { width: 16px; height: 16px; }
+.cph--condensed .cph-toggle { min-height: 24px; padding: 3px var(--sp-2xs); font-size: 13px; line-height: 18px; }
+.cph--condensed .cph-toggle svg { width: 18px; height: 18px; }
+.cph--condensed .cph-nav { gap: var(--sp-xs); }
+/* Collapsed, Expand Details joins the end of the action row (wrapping below
+   only if the row is full). Expanded keeps its row for the pills. */
+.cph--condensed:not(.cph--expanded) .cph-nav { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-end; }
+.cph--condensed:not(.cph--expanded) .cph-actions { flex: 0 0 auto; max-width: 100%; }
+.cph--condensed:not(.cph--expanded) .cph-navrow { flex: 0 0 auto; }
+.cph--condensed.cph--narrow:not(.cph--expanded) .cph-nav { justify-content: flex-start; }
+.cph--condensed.cph--narrow:not(.cph--expanded) .cph-navrow { flex: 1 0 auto; }
+/* Shrinking the pinned header must not make the browser "anchor" the page
+   by scrolling it up — that would land back at the top and grow it again. */
+html:has(.cph--condensed), html:has(.chart-chrome) { overflow-anchor: none; }

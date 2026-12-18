@@ -13,7 +13,7 @@ This replaces `SERVICE-BUILDER-PROPOSAL.md`. The decisions Lisa made on
   it, with `tools/build-due-date-fixtures.py`, before
   `tools/build-refdata.py`.
 - Storage: services, templates and client instances persist to
-  `axiom-services-v1` in localStorage, in one store. Due Date Rules reads
+  `axiom-services-v2` in localStorage, in one store. Due Date Rules reads
   its Applied To counts from the same store.
 
 ## The model

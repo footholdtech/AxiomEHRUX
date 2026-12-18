@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "description": "Notes care-team staff leave each other about a client, with production's fields (topic, importance, show_in_header) plus notify_team. read_by lists who has marked each one read.",
+    "description": "Notes care-team staff leave each other about a client, with production's fields (topic, importance, show_in_header) plus notify_team. read_by lists who has marked each one read. deleted is production's soft delete; updated_at / updated_by_staff_id are its Update Info.",
     "fictional": true,
     "fields": [
       "note_id",
@@ -12,7 +12,10 @@
       "show_in_header",
       "notify_team",
       "body",
-      "read_by"
+      "read_by",
+      "deleted",
+      "updated_at",
+      "updated_by_staff_id"
     ]
   },
   "records": [
@@ -31,7 +34,10 @@
         "ST-2004",
         "ST-2007",
         "ST-2009"
-      ]
+      ],
+      "deleted": false,
+      "updated_at": null,
+      "updated_by_staff_id": null
     },
     {
       "note_id": "CN-0002",
@@ -48,7 +54,10 @@
         "ST-2004",
         "ST-2007",
         "ST-2010"
-      ]
+      ],
+      "deleted": false,
+      "updated_at": null,
+      "updated_by_staff_id": null
     },
     {
       "note_id": "CN-0003",
@@ -63,7 +72,10 @@
       "read_by": [
         "ST-2002",
         "ST-2008"
-      ]
+      ],
+      "deleted": false,
+      "updated_at": null,
+      "updated_by_staff_id": null
     },
     {
       "note_id": "CN-0004",
@@ -80,7 +92,10 @@
         "ST-2002",
         "ST-2007",
         "ST-2008"
-      ]
+      ],
+      "deleted": false,
+      "updated_at": null,
+      "updated_by_staff_id": null
     },
     {
       "note_id": "CN-0005",
@@ -94,7 +109,10 @@
       "body": "Transportation voucher approved through the end of the month.",
       "read_by": [
         "ST-2006"
-      ]
+      ],
+      "deleted": false,
+      "updated_at": null,
+      "updated_by_staff_id": null
     },
     {
       "note_id": "CN-0006",
@@ -111,7 +129,10 @@
         "ST-2004",
         "ST-2007",
         "ST-2010"
-      ]
+      ],
+      "deleted": false,
+      "updated_at": null,
+      "updated_by_staff_id": null
     },
     {
       "note_id": "CN-0007",
@@ -125,7 +146,10 @@
       "body": "Asked to move Thursday sessions to afternoons \u2014 please check before booking.",
       "read_by": [
         "ST-2009"
-      ]
+      ],
+      "deleted": false,
+      "updated_at": null,
+      "updated_by_staff_id": null
     },
     {
       "note_id": "CN-0008",
@@ -142,7 +166,10 @@
         "ST-2004",
         "ST-2007",
         "ST-2008"
-      ]
+      ],
+      "deleted": false,
+      "updated_at": null,
+      "updated_by_staff_id": null
     },
     {
       "note_id": "CN-0009",
@@ -156,7 +183,10 @@
       "body": "Missed this morning's medication pass. Came in at noon and took it.",
       "read_by": [
         "ST-2006"
-      ]
+      ],
+      "deleted": false,
+      "updated_at": null,
+      "updated_by_staff_id": null
     },
     {
       "note_id": "CN-0010",
@@ -170,7 +200,10 @@
       "body": "Transportation voucher approved through the end of the month.",
       "read_by": [
         "ST-2005"
-      ]
+      ],
+      "deleted": false,
+      "updated_at": null,
+      "updated_by_staff_id": null
     },
     {
       "note_id": "CN-0011",
@@ -184,7 +217,10 @@
       "body": "Can you review the updated treatment plan for this client before Friday's review?",
       "read_by": [
         "ST-2003"
-      ]
+      ],
+      "deleted": false,
+      "updated_at": null,
+      "updated_by_staff_id": null
     },
     {
       "note_id": "CN-0012",
@@ -198,7 +234,10 @@
       "body": "Reviewed, looks good. Approved for Friday.",
       "read_by": [
         "ST-2003"
-      ]
+      ],
+      "deleted": false,
+      "updated_at": null,
+      "updated_by_staff_id": null
     },
     {
       "note_id": "CN-0013",
@@ -212,7 +251,10 @@
       "body": "Asked to move Thursday sessions to afternoons \u2014 please check before booking.",
       "read_by": [
         "ST-2008"
-      ]
+      ],
+      "deleted": false,
+      "updated_at": null,
+      "updated_by_staff_id": null
     },
     {
       "note_id": "CN-0014",
@@ -229,7 +271,10 @@
         "ST-2004",
         "ST-2007",
         "ST-2009"
-      ]
+      ],
+      "deleted": false,
+      "updated_at": null,
+      "updated_by_staff_id": null
     },
     {
       "note_id": "CN-0015",
@@ -246,7 +291,10 @@
         "ST-2005",
         "ST-2006",
         "ST-2009"
-      ]
+      ],
+      "deleted": false,
+      "updated_at": null,
+      "updated_by_staff_id": null
     },
     {
       "note_id": "CN-0016",
@@ -258,7 +306,10 @@
       "show_in_header": true,
       "notify_team": false,
       "body": "Discharge summary for this client is missing a signature, please complete when you have a moment.",
-      "read_by": []
+      "read_by": [],
+      "deleted": false,
+      "updated_at": null,
+      "updated_by_staff_id": null
     },
     {
       "note_id": "CN-0017",
@@ -273,7 +324,10 @@
       "read_by": [
         "ST-2007",
         "ST-2009"
-      ]
+      ],
+      "deleted": false,
+      "updated_at": null,
+      "updated_by_staff_id": null
     },
     {
       "note_id": "CN-0018",
@@ -288,7 +342,10 @@
       "read_by": [
         "ST-2002",
         "ST-2009"
-      ]
+      ],
+      "deleted": false,
+      "updated_at": null,
+      "updated_by_staff_id": null
     },
     {
       "note_id": "CN-0019",
@@ -304,7 +361,10 @@
         "ST-2001",
         "ST-2002",
         "ST-2007"
-      ]
+      ],
+      "deleted": false,
+      "updated_at": null,
+      "updated_by_staff_id": null
     },
     {
       "note_id": "CN-0020",
@@ -319,7 +379,10 @@
       "read_by": [
         "ST-2006",
         "ST-2010"
-      ]
+      ],
+      "deleted": false,
+      "updated_at": null,
+      "updated_by_staff_id": null
     },
     {
       "note_id": "CN-0021",
@@ -333,7 +396,10 @@
       "body": "Pharmacy called about prior authorization on the latest refill. Told them the prescriber will follow up.",
       "read_by": [
         "ST-2003"
-      ]
+      ],
+      "deleted": false,
+      "updated_at": null,
+      "updated_by_staff_id": null
     },
     {
       "note_id": "CN-0022",
@@ -349,7 +415,10 @@
         "ST-2001",
         "ST-2006",
         "ST-2010"
-      ]
+      ],
+      "deleted": false,
+      "updated_at": null,
+      "updated_by_staff_id": null
     },
     {
       "note_id": "CN-0023",
@@ -365,7 +434,10 @@
         "ST-2003",
         "ST-2005",
         "ST-2009"
-      ]
+      ],
+      "deleted": false,
+      "updated_at": null,
+      "updated_by_staff_id": null
     },
     {
       "note_id": "CN-0024",
@@ -380,7 +452,10 @@
       "read_by": [
         "ST-2004",
         "ST-2010"
-      ]
+      ],
+      "deleted": false,
+      "updated_at": null,
+      "updated_by_staff_id": null
     },
     {
       "note_id": "CN-0025",
@@ -394,7 +469,10 @@
       "body": "Prefers text only \u2014 please don't call the home number.",
       "read_by": [
         "ST-2007"
-      ]
+      ],
+      "deleted": false,
+      "updated_at": null,
+      "updated_by_staff_id": null
     },
     {
       "note_id": "CN-0026",
@@ -410,7 +488,10 @@
         "ST-2001",
         "ST-2006",
         "ST-2010"
-      ]
+      ],
+      "deleted": false,
+      "updated_at": null,
+      "updated_by_staff_id": null
     },
     {
       "note_id": "CN-0027",
@@ -424,7 +505,10 @@
       "body": "Asked to move Thursday sessions to afternoons \u2014 please check before booking.",
       "read_by": [
         "ST-2007"
-      ]
+      ],
+      "deleted": false,
+      "updated_at": null,
+      "updated_by_staff_id": null
     },
     {
       "note_id": "CN-0028",
@@ -438,7 +522,10 @@
       "body": "Prefers text only \u2014 please don't call the home number.",
       "read_by": [
         "ST-2005"
-      ]
+      ],
+      "deleted": false,
+      "updated_at": null,
+      "updated_by_staff_id": null
     },
     {
       "note_id": "CN-0029",
@@ -456,7 +543,10 @@
         "ST-2004",
         "ST-2008",
         "ST-2010"
-      ]
+      ],
+      "deleted": false,
+      "updated_at": null,
+      "updated_by_staff_id": null
     },
     {
       "note_id": "CN-0030",
@@ -473,7 +563,10 @@
         "ST-2002",
         "ST-2007",
         "ST-2010"
-      ]
+      ],
+      "deleted": false,
+      "updated_at": null,
+      "updated_by_staff_id": null
     },
     {
       "note_id": "CN-0031",
@@ -489,7 +582,10 @@
         "ST-2003",
         "ST-2006",
         "ST-2009"
-      ]
+      ],
+      "deleted": false,
+      "updated_at": null,
+      "updated_by_staff_id": null
     },
     {
       "note_id": "CN-0032",
@@ -505,7 +601,10 @@
         "ST-2002",
         "ST-2005",
         "ST-2009"
-      ]
+      ],
+      "deleted": false,
+      "updated_at": null,
+      "updated_by_staff_id": null
     },
     {
       "note_id": "CN-0033",
@@ -521,7 +620,10 @@
         "ST-2007",
         "ST-2009",
         "ST-2010"
-      ]
+      ],
+      "deleted": false,
+      "updated_at": null,
+      "updated_by_staff_id": null
     },
     {
       "note_id": "CN-0034",
@@ -533,7 +635,10 @@
       "show_in_header": true,
       "notify_team": false,
       "body": "Vitals for this client came back elevated BP again this morning, flagging for your review.",
-      "read_by": []
+      "read_by": [],
+      "deleted": false,
+      "updated_at": null,
+      "updated_by_staff_id": null
     },
     {
       "note_id": "CN-0035",
@@ -550,7 +655,10 @@
         "ST-2006",
         "ST-2008",
         "ST-2010"
-      ]
+      ],
+      "deleted": false,
+      "updated_at": null,
+      "updated_by_staff_id": null
     },
     {
       "note_id": "CN-0036",
@@ -565,7 +673,418 @@
       "read_by": [
         "ST-2003",
         "ST-2006"
-      ]
+      ],
+      "deleted": false,
+      "updated_at": null,
+      "updated_by_staff_id": null
+    },
+    {
+      "note_id": "CN-0037",
+      "client_id": "CL-100236",
+      "author_staff_id": "ST-2003",
+      "timestamp": "2026-06-26T13:05:00",
+      "topic": "Scheduling",
+      "importance": "Low",
+      "show_in_header": true,
+      "notify_team": false,
+      "body": "Left a voicemail confirming Tuesday's appointment.",
+      "read_by": [
+        "ST-2003"
+      ],
+      "deleted": false,
+      "updated_at": null,
+      "updated_by_staff_id": null
+    },
+    {
+      "note_id": "CN-0038",
+      "client_id": "CL-100236",
+      "author_staff_id": "ST-2004",
+      "timestamp": "2026-06-30T10:06:00",
+      "topic": "Scheduling",
+      "importance": "Low",
+      "show_in_header": true,
+      "notify_team": false,
+      "body": "Called back; confirmed for Tuesday at 2:00.",
+      "read_by": [
+        "ST-2003"
+      ],
+      "deleted": false,
+      "updated_at": null,
+      "updated_by_staff_id": null
+    },
+    {
+      "note_id": "CN-0039",
+      "client_id": "CL-100236",
+      "author_staff_id": "ST-2006",
+      "timestamp": "2026-07-02T15:07:00",
+      "topic": "Transportation",
+      "importance": "Low",
+      "show_in_header": true,
+      "notify_team": false,
+      "body": "Booked a ride for Tuesday. Pickup at 1:15.",
+      "read_by": [
+        "ST-2003"
+      ],
+      "deleted": false,
+      "updated_at": null,
+      "updated_by_staff_id": null
+    },
+    {
+      "note_id": "CN-0040",
+      "client_id": "CL-100236",
+      "author_staff_id": "ST-2009",
+      "timestamp": "2026-07-06T12:08:00",
+      "topic": "Contact information",
+      "importance": "Low",
+      "show_in_header": true,
+      "notify_team": false,
+      "body": "Texted the appointment reminder, per her preference.",
+      "read_by": [
+        "ST-2003"
+      ],
+      "deleted": false,
+      "updated_at": null,
+      "updated_by_staff_id": null
+    },
+    {
+      "note_id": "CN-0041",
+      "client_id": "CL-100236",
+      "author_staff_id": "ST-2005",
+      "timestamp": "2026-07-08T09:09:00",
+      "topic": "Care coordination",
+      "importance": "Medium",
+      "show_in_header": true,
+      "notify_team": false,
+      "body": "Spoke with her primary care office about the lab order. They'll fax results.",
+      "read_by": [
+        "ST-2003"
+      ],
+      "deleted": false,
+      "updated_at": "2026-07-09T12:03:00",
+      "updated_by_staff_id": "ST-2005"
+    },
+    {
+      "note_id": "CN-0042",
+      "client_id": "CL-100236",
+      "author_staff_id": "ST-2003",
+      "timestamp": "2026-07-12T14:10:00",
+      "topic": "Lab results",
+      "importance": "Medium",
+      "show_in_header": true,
+      "notify_team": false,
+      "body": "Lab results received by fax and sent to the prescriber.",
+      "read_by": [
+        "ST-2003"
+      ],
+      "deleted": false,
+      "updated_at": null,
+      "updated_by_staff_id": null
+    },
+    {
+      "note_id": "CN-0043",
+      "client_id": "CL-100236",
+      "author_staff_id": "ST-2004",
+      "timestamp": "2026-07-14T11:11:00",
+      "topic": "Pharmacy",
+      "importance": "Low",
+      "show_in_header": true,
+      "notify_team": false,
+      "body": "Pharmacy confirmed the refill is ready for pickup.",
+      "read_by": [
+        "ST-2003"
+      ],
+      "deleted": false,
+      "updated_at": null,
+      "updated_by_staff_id": null
+    },
+    {
+      "note_id": "CN-0044",
+      "client_id": "CL-100236",
+      "author_staff_id": "ST-2006",
+      "timestamp": "2026-07-18T08:12:00",
+      "topic": "No-shows",
+      "importance": "Low",
+      "show_in_header": true,
+      "notify_team": false,
+      "body": "No answer at the 10:00 check-in call. Left a message.",
+      "read_by": [
+        "ST-2003"
+      ],
+      "deleted": true,
+      "updated_at": "2026-07-19T09:24:00",
+      "updated_by_staff_id": "ST-2007"
+    },
+    {
+      "note_id": "CN-0045",
+      "client_id": "CL-100236",
+      "author_staff_id": "ST-2006",
+      "timestamp": "2026-07-20T13:57:00",
+      "topic": "No-shows",
+      "importance": "Low",
+      "show_in_header": true,
+      "notify_team": false,
+      "body": "Reached her at 3:30. She'd overslept; rescheduled for Friday.",
+      "read_by": [
+        "ST-2003"
+      ],
+      "deleted": false,
+      "updated_at": null,
+      "updated_by_staff_id": null
+    },
+    {
+      "note_id": "CN-0046",
+      "client_id": "CL-100236",
+      "author_staff_id": "ST-2009",
+      "timestamp": "2026-07-24T10:58:00",
+      "topic": "Housing",
+      "importance": "Medium",
+      "show_in_header": true,
+      "notify_team": false,
+      "body": "Housing navigator called. Viewing set for next Wednesday.",
+      "read_by": [
+        "ST-2003"
+      ],
+      "deleted": false,
+      "updated_at": null,
+      "updated_by_staff_id": null
+    },
+    {
+      "note_id": "CN-0047",
+      "client_id": "CL-100236",
+      "author_staff_id": "ST-2006",
+      "timestamp": "2026-07-27T14:42:00",
+      "topic": "Transportation",
+      "importance": "Low",
+      "show_in_header": true,
+      "notify_team": false,
+      "body": "Bus pass renewed for the month.",
+      "read_by": [
+        "ST-2003"
+      ],
+      "deleted": false,
+      "updated_at": null,
+      "updated_by_staff_id": null
+    },
+    {
+      "note_id": "CN-0048",
+      "client_id": "CL-100236",
+      "author_staff_id": "ST-2004",
+      "timestamp": "2026-07-29T09:41:00",
+      "topic": "Referrals",
+      "importance": "Low",
+      "show_in_header": true,
+      "notify_team": false,
+      "body": "Referral to the dental clinic sent. Waiting on an appointment date.",
+      "read_by": [
+        "ST-2003"
+      ],
+      "deleted": false,
+      "updated_at": null,
+      "updated_by_staff_id": null
+    },
+    {
+      "note_id": "CN-0049",
+      "client_id": "CL-100236",
+      "author_staff_id": "ST-2005",
+      "timestamp": "2026-08-02T08:44:00",
+      "topic": "Referrals",
+      "importance": "Low",
+      "show_in_header": true,
+      "notify_team": false,
+      "body": "Dental clinic called with an appointment on the 3rd.",
+      "read_by": [
+        "ST-2003"
+      ],
+      "deleted": false,
+      "updated_at": null,
+      "updated_by_staff_id": null
+    },
+    {
+      "note_id": "CN-0050",
+      "client_id": "CL-100236",
+      "author_staff_id": "ST-2009",
+      "timestamp": "2026-08-04T11:43:00",
+      "topic": "Medical follow-up",
+      "importance": "Medium",
+      "show_in_header": true,
+      "notify_team": false,
+      "body": "Asked about her blood pressure readings. She's tracking them at home.",
+      "read_by": [
+        "ST-2003"
+      ],
+      "deleted": false,
+      "updated_at": "2026-08-05T10:01:00",
+      "updated_by_staff_id": "ST-2009"
+    },
+    {
+      "note_id": "CN-0051",
+      "client_id": "CL-100236",
+      "author_staff_id": "ST-2009",
+      "timestamp": "2026-08-08T10:38:00",
+      "topic": "Therapy",
+      "importance": "Low",
+      "show_in_header": true,
+      "notify_team": false,
+      "body": "Asked to move group to the evening cohort. Passed to the group facilitator.",
+      "read_by": [
+        "ST-2003"
+      ],
+      "deleted": false,
+      "updated_at": null,
+      "updated_by_staff_id": null
+    },
+    {
+      "note_id": "CN-0052",
+      "client_id": "CL-100236",
+      "author_staff_id": "ST-2006",
+      "timestamp": "2026-08-10T13:37:00",
+      "topic": "Scheduling",
+      "importance": "Low",
+      "show_in_header": true,
+      "notify_team": false,
+      "body": "Moved Friday's session to Monday at her request.",
+      "read_by": [
+        "ST-2003"
+      ],
+      "deleted": false,
+      "updated_at": null,
+      "updated_by_staff_id": null
+    },
+    {
+      "note_id": "CN-0053",
+      "client_id": "CL-100236",
+      "author_staff_id": "ST-2003",
+      "timestamp": "2026-08-14T12:40:00",
+      "topic": "Contact information",
+      "importance": "Medium",
+      "show_in_header": true,
+      "notify_team": false,
+      "body": "New mobile number verified by text. Chart updated.",
+      "read_by": [
+        "ST-2003"
+      ],
+      "deleted": false,
+      "updated_at": null,
+      "updated_by_staff_id": null
+    },
+    {
+      "note_id": "CN-0054",
+      "client_id": "CL-100236",
+      "author_staff_id": "ST-2005",
+      "timestamp": "2026-08-16T15:39:00",
+      "topic": "Care coordination",
+      "importance": "Medium",
+      "show_in_header": true,
+      "notify_team": false,
+      "body": "Case conference scheduled with her care team for the 18th.",
+      "read_by": [
+        "ST-2003"
+      ],
+      "deleted": false,
+      "updated_at": null,
+      "updated_by_staff_id": null
+    },
+    {
+      "note_id": "CN-0055",
+      "client_id": "CL-100236",
+      "author_staff_id": "ST-2009",
+      "timestamp": "2026-08-20T14:18:00",
+      "topic": "Court / legal",
+      "importance": "High",
+      "show_in_header": true,
+      "notify_team": false,
+      "body": "Probation officer requested an attendance letter. Sent after her consent was checked.",
+      "read_by": [
+        "ST-2003"
+      ],
+      "deleted": false,
+      "updated_at": null,
+      "updated_by_staff_id": null
+    },
+    {
+      "note_id": "CN-0056",
+      "client_id": "CL-100236",
+      "author_staff_id": "ST-2006",
+      "timestamp": "2026-08-22T09:17:00",
+      "topic": "Transportation",
+      "importance": "Low",
+      "show_in_header": true,
+      "notify_team": false,
+      "body": "Ride cancelled by the provider. Rebooked with another company.",
+      "read_by": [
+        "ST-2003"
+      ],
+      "deleted": false,
+      "updated_at": null,
+      "updated_by_staff_id": null
+    },
+    {
+      "note_id": "CN-0057",
+      "client_id": "CL-100236",
+      "author_staff_id": "ST-2005",
+      "timestamp": "2026-08-25T13:49:00",
+      "topic": "Pharmacy",
+      "importance": "Medium",
+      "show_in_header": true,
+      "notify_team": false,
+      "body": "Pharmacy says the new prescription needs a prior authorization.",
+      "read_by": [
+        "ST-2003"
+      ],
+      "deleted": true,
+      "updated_at": "2026-08-26T10:43:00",
+      "updated_by_staff_id": "ST-2007"
+    },
+    {
+      "note_id": "CN-0058",
+      "client_id": "CL-100236",
+      "author_staff_id": "ST-2003",
+      "timestamp": "2026-08-29T10:50:00",
+      "topic": "Scheduling",
+      "importance": "Low",
+      "show_in_header": true,
+      "notify_team": false,
+      "body": "Confirmed next week's appointments by text.",
+      "read_by": [
+        "ST-2003"
+      ],
+      "deleted": false,
+      "updated_at": null,
+      "updated_by_staff_id": null
+    },
+    {
+      "note_id": "CN-0059",
+      "client_id": "CL-100236",
+      "author_staff_id": "ST-2004",
+      "timestamp": "2026-08-31T15:51:00",
+      "topic": "Other",
+      "importance": "Low",
+      "show_in_header": true,
+      "notify_team": false,
+      "body": "Left a bag of donated hygiene supplies for her at the front desk.",
+      "read_by": [
+        "ST-2003"
+      ],
+      "deleted": false,
+      "updated_at": null,
+      "updated_by_staff_id": null
+    },
+    {
+      "note_id": "CN-0060",
+      "client_id": "CL-100236",
+      "author_staff_id": "ST-2006",
+      "timestamp": "2026-09-04T12:52:00",
+      "topic": "Housing",
+      "importance": "Medium",
+      "show_in_header": true,
+      "notify_team": false,
+      "body": "Viewing went well. Application submitted.",
+      "read_by": [
+        "ST-2003"
+      ],
+      "deleted": false,
+      "updated_at": null,
+      "updated_by_staff_id": null
     }
   ]
 }

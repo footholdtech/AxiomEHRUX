@@ -32,7 +32,7 @@ Rendered on every client-specific page, full width, directly under the breadcrum
 | Region | Always shown? | Notes |
 | --- | --- | --- |
 | **Identity** — avatar, name with preferred name (e.g. `DeShawn "Dee" Carter`), status pill, pronouns, DOB with age | **Always** | Not configurable. The name takes the width it needs; the status pill sits directly after it. |
-| **Client Notes** button | **Always** | First in the action row; not configurable. Red badge top-right with the signed-in user's unread count. Opens an overlay of care-team notes about this client; each can be marked read/unread (§2a). |
+| **Internal Notes** button | **Always** | First in the action row; not configurable. Red badge top-right with the signed-in user's unread count. Opens the client's **Internal Notes** page (§2a; AX2-10730). Until 2026-12-15 it opened an overlay. |
 | **Actions toolbar** — round icon buttons | Configurable (on/off + which buttons) | Followed by two fixed controls whenever the toolbar is on: **More Actions** and **Chat With Chart**. Every round button shows a **tooltip** above it on hover/focus with its name. |
 | **Quick-view pills** | Expanded state only | Any number, in the admin's order. They take up to **two rows**; past that, **previous/next arrows** page through them ("1 of 2"). Paging browses — it doesn't change the open quick view. The page only jumps back to the open pill's page when the pills actually regroup (a resize), never because a shorter last page changed the header's height. |
 | **Expand Details / Collapse Details** toggle | Always | The only thing that changes expanded/collapsed. |
@@ -64,10 +64,10 @@ The same component, made denser so it doesn't take half the screen even when col
 - **Avatar:** size **M** (28px), the size used for avatars in notes and the top bar. Desktop and tablet use L (44px).
 - **Client name:** still the display face, at 17/24 instead of 20/32. The demographic lines drop to 13/18.
 - **Status pill:** moves onto the pronouns line, so a long name never pushes it onto a line of its own.
-- **Chat With Chart:** a smaller button (12px label, 16px icon), pinned to the header's top-right corner and taken out of the action row. Its label shortens to **Chat** — the one place a label changes by breakpoint, because this pinned space can't grow. Its accessible name stays "Chat With Chart".
+- **Chat With Chart:** a smaller button (12px label, 16px icon, 32px tall like the round buttons), pinned to the header's top-right corner and taken out of the action row. Its label shortens to **Chat** — the one place a label changes by breakpoint, because this pinned space can't grow. Its accessible name stays "Chat With Chart".
 - **Attribute indicator:** 16px marks (from 20px) in a 28px-tall button, still above the 24px minimum target.
 - **Round action buttons:** 32px (18px icons), down from 34px. Still well above the 24px minimum target size (WCAG 2.5.8), and they fit on one line.
-- **Expand / collapse toggle:** sits on the DOB line and reads **Expand** / **Collapse**, so a collapsed header has no extra row for it. Its accessible name keeps "details".
+- **Expand / collapse toggle:** sits on the DOB line and reads **Expand** / **Collapse**, so a collapsed header has no extra row for it. Its target is 24px tall; padding cancelled by a negative margin keeps the 18px line from growing. Its accessible name keeps "details".
 - **Quick-view pills:** one row with the previous/next arrows on the same line. The "1 of N" count is hidden.
 - **Clinical Info:** one line that scrolls sideways, instead of wrapping to four lines.
 
@@ -90,7 +90,7 @@ The top bar follows the DS sizing spec:
 
 | Button | What it opens |
 | --- | --- |
-| **Client Notes** | The care-team thread (unchanged). |
+| **Internal Notes** | The client's Internal Notes page (§2a). |
 | **Add Note** (Fluent Document Add) | An inline, scrollable menu with no header or footer. **Pick Up Where You Left Off** first (drafts saved from the note editor, notes started from an alert, "Finish your note" tasks), then every note type A–Z. Which notes a user can write will come from agency service configuration later. Save Draft in the note editor now really keeps the draft. |
 | **Call** | Confirm the number (mobile or home), then Call. The timer starts when the number is dialled. Mute, Camera (mobile numbers only; follows device permissions), Keypad, Add Caller, End. Ending offers "Add a Note About This Call". |
 | **Send Text Message** | Plain text, **Saved Replies** (see below), a character and segment count, and a **phone preview** with the agency's header ("Msg from staff at …") and footer (Reply STOP). **Open Messages** (outward arrow, because it navigates) goes to the chart's Text Messages page; an unsent message is kept. |
@@ -232,7 +232,62 @@ Dialogs are sized to the form (sm 480 / md 720 / lg 1040). On a narrow header, a
 
 Demographics, Contact Info and Support Contacts live on the Cover Sheet in production, so their quick views read the same data as the prototype's **Cover Sheet** page and link to their section (the page scrolls to it). The page shows production's sections (Client, Personal Information, Gender, Race and Ethnicity, Identifiers, Attributes, Address, Phone) read-only, and **Contact History** with **Add Contact**. Add Contact asks for contact type, relationship, name, phone, email, preferred contact (its phone or email is then required) and language, plus an emergency-contact flag. It says plainly that adding a contact doesn't let staff share the client's information: that needs a signed release.
 
-### 2a. Client Notes
+### Condensing on scroll (tablet and desktop, 2026-12-18)
+
+When the page is scrolled down more than 80px, the header takes the phone header's sizes, so the person working below it gets more room. Nothing is hidden, and expanded stays expanded. Back at the top of the page (under 12px), it grows back to the breakpoint's own sizes.
+
+- **What changes:**
+  - Avatar M (28px).
+  - Name 17/24; pronouns and DOB 13/18, on one line.
+  - Attribute marks 16px.
+  - 32px round buttons and a 32px Chat With Chart with the full label.
+  - Expand Details beside the action row when collapsed. It wraps below if the row is full, for example a long name with many attributes at 1024px.
+  - Padding 8px.
+- **What doesn't change:**
+  - The breakpoint's arrangement: narrow stays stacked, wide stays side by side.
+  - The Clinical Info strip: it keeps wrapping rather than scrolling sideways, so no item leaves view.
+  - The breadcrumbs.
+  - The phone layout, which is already this size.
+- **Motion:** each piece glides from where it was to where it lands (a FLIP animation, 560ms on `--ease`). The header's height eases with it, so the page below follows instead of jumping. `prefers-reduced-motion` switches instantly.
+- **Heights (collapsed):**
+
+  | Viewport | At the top | Condensed |
+  | --- | --- | --- |
+  | 1440×900 | 160 | 120 |
+  | 1024×768 | 176 | 136 |
+  | 840×549 | 204 | 180 |
+  | 768×1024 | 204 | 180 |
+
+  The narrow gain is smaller because the identity and actions are already stacked there.
+- **Guards:**
+  - A page that can't scroll at least 240px never condenses, so shrinking can never pull the page back to the top.
+  - Scroll anchoring is off on chart pages for the same reason.
+
+### 2a. Internal Notes
+
+> **2026-12-15: Internal Notes is now a page, not an overlay (AX2-10730).** Agencies use notes in very different ways. Some log every contact or use them as an audit trail, so a client can collect dozens of notes a week, and an overlay was too cramped for finding, reading and filtering them. The header button (renamed from **Client Notes**), the Client Summary panel's **View All** / **Add Internal Note**, notification rows, global search and **Clients › Client Management › Internal Notes** in the left nav all open the client's page at `/chart/:id/internal-notes`. With no client in context, `/module/internal-notes` shows the client picker.
+>
+> **The page** follows AX2-10730. It has two collapsible sections:
+> - **Internal Notes History** is a table with these columns: checkbox, Topic, Notes, Importance, Deleted, Create Info, Update Info, Action.
+>   - **Sorting:** newest first by default. On first click, dates and Importance sort descending and text sorts ascending; the second click reverses; the third returns to the default. Importance sorts by rank.
+>   - **Paging:** 5 to 100 rows per page, default 10. The footer reads "Showing x to y of n rows" and adds "(filtered from N)" when a filter is on.
+>   - **Search and filters:** search, All Importance, All Topics and Show Deleted Notes (off by default). Clear Filters appears when a filter is set.
+>   - **Bulk delete:** with 2 or more rows checked, a bulk Delete button replaces the search and filters. Deleted rows can't be checked.
+>   - **Action column:** each row has a full-cell **Select ▾** menu with Edit and Delete.
+> - **Internal Notes Input** has Importance, Topic and Notes, all required, with Save / Reset. Edit loads the note into the form and the buttons become Update / Cancel.
+>
+> **Unread dot:** a note that counts toward the header badge shows the thread's red dot in the gap before its Topic ("Unread:" for screen readers), so the note behind the badge can be found.
+>
+> Delete is soft: the UI always says "deleted", and **Show Deleted Notes** brings deleted notes back into the list. The system topic **Other** is always last.
+>
+> Out of scope, as in the ticket:
+> - Critical / read state (AX2-10744): the page has no Mark as Read, so read receipts are still handled from the Client Summary thread;
+> - Export / Print;
+> - author-only edit.
+>
+> Notes posted from the page don't notify the care team, because the ticket's input has no Notify Care Team field. The attribute card's note composer still has it.
+>
+> The thread description below is kept for the Client Summary panel, which still shows it.
 
 Notes care-team staff leave each other about a client. Always shown in the header regardless of configuration; the admin page lists it as a locked, pre-checked item. The overlay title carries a small **(Internal)** label; there is no subtitle. The thread reads as a conversation: oldest at the top, day dividers, each note with its author's avatar, name and role; the signed-in user's own notes sit on the right. Unread notes are marked the way a phone's message list does it: a red dot (the header badge's colour) in a left-hand gutter beside the avatar. The gutter is on every row, empty once read, so avatars stay aligned and the dot is the only difference. **Mark as Read** (tertiary button) sits in a fixed right-hand column, aligned with the note, so it is in the same place on every row; read notes offer **Mark as Unread** there on hover/focus. **Mark All as Read** is in the footer. A composer under the thread collects **the same fields production does**, so the backend doesn't change:
 
@@ -245,7 +300,7 @@ Notes care-team staff leave each other about a client. Always shown in the heade
 Each bubble shows the **topic** in bold, a **priority** tag (High and Critical in the warning tone) and, when it was sent to the team, a **Care team notified** tag. These replace the old free-text subject and *Important* flag.
 
 - **Deleting:** authors can delete their own notes only (trash icon beside the bubble on hover/focus, then an inline confirm). The note is replaced by a small **Message deleted** placeholder in the disabled colours, so the conversation around it still makes sense.
-- **Client Summary widget:** a **Client Notes (Internal)** panel showing the thread only, a summary like the page's other widgets. It has no open composer, no count, and no Mark All as Read: the thread scrolls, so "all" could include notes nobody has looked at. A secondary **Add Internal Note** button in the widget header opens a dialog with the same fields (Importance, Topic, Note, Display in Client Header, Notify Care Team) and Cancel / Post Note. The header's Client Notes dialog keeps its inline composer, since it's a conversation.
+- **Client Summary widget:** an **Internal Notes** panel showing the thread only, a summary like the page's other widgets. It has no open composer, no count, and no Mark All as Read: the thread scrolls, so "all" could include notes nobody has looked at. Its header has **View All** (opens the Internal Notes page at its top, like every other way in) and **Add Internal Note** (the one intentional exception: it lands on the Input section, just below the pinned header, with focus in Importance). *Before 2026-12-15, Add Internal Note opened a dialog, and the header button opened the thread as an overlay with an inline composer.*
 - **Read receipts only for notes sent to the team.** The unread dot, Mark as Read / Unread and the header badge apply only to notes posted with **Notify Care Team**, the same notes the bell counts. A plain note lives on the chart without asking anyone to mark it read, which gives staff room to protect each other's time and lets agencies set it as internal policy.
 
 **Colour restraint in the detail row:** tags are neutral grey. Only things that need chasing take a warning tone — an overdue instrument, a no-show, a high-severity allergy, a support contact with no release.

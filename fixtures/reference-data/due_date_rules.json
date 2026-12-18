@@ -18,7 +18,9 @@
         "updated",
         "updated_by_staff_id",
         "age",
-        "when"
+        "when",
+        "trigger_documents",
+        "start_override_roles"
       ]
     }
   },
@@ -54,6 +56,7 @@
       "staff_roles": null,
       "allow_cancel": false,
       "allow_start_override": false,
+      "start_override_roles": null,
       "updated": "2026-07-02",
       "updated_by_staff_id": "ST-2010"
     },
@@ -81,6 +84,7 @@
       "staff_roles": null,
       "allow_cancel": false,
       "allow_start_override": false,
+      "start_override_roles": null,
       "updated": "2026-06-18",
       "updated_by_staff_id": "ST-2010"
     },
@@ -108,7 +112,11 @@
       "staff_roles": null,
       "allow_cancel": false,
       "allow_start_override": true,
-      "updated": "2026-08-14",
+      "start_override_roles": [
+        "QA / Compliance Specialist",
+        "Clinical Director"
+      ],
+      "updated": "2026-12-10",
       "updated_by_staff_id": "ST-2010"
     },
     {
@@ -132,6 +140,7 @@
       "staff_roles": null,
       "allow_cancel": true,
       "allow_start_override": false,
+      "start_override_roles": null,
       "updated": "2026-05-30",
       "updated_by_staff_id": "ST-2007"
     },
@@ -156,6 +165,7 @@
       "staff_roles": null,
       "allow_cancel": false,
       "allow_start_override": false,
+      "start_override_roles": null,
       "updated": "2026-04-11",
       "updated_by_staff_id": "ST-2007"
     },
@@ -180,6 +190,7 @@
       "staff_roles": null,
       "allow_cancel": true,
       "allow_start_override": false,
+      "start_override_roles": null,
       "updated": "2026-04-11",
       "updated_by_staff_id": "ST-2007"
     },
@@ -210,6 +221,7 @@
       "staff_roles": null,
       "allow_cancel": false,
       "allow_start_override": false,
+      "start_override_roles": null,
       "updated": "2026-03-03",
       "updated_by_staff_id": "ST-2010"
     },
@@ -241,6 +253,7 @@
       "staff_roles": null,
       "allow_cancel": false,
       "allow_start_override": false,
+      "start_override_roles": null,
       "updated": "2026-09-01",
       "updated_by_staff_id": "ST-2010"
     },
@@ -265,6 +278,7 @@
       "staff_roles": null,
       "allow_cancel": false,
       "allow_start_override": false,
+      "start_override_roles": null,
       "updated": "2026-01-20",
       "updated_by_staff_id": "ST-2010"
     },
@@ -289,6 +303,7 @@
       "staff_roles": null,
       "allow_cancel": false,
       "allow_start_override": false,
+      "start_override_roles": null,
       "updated": "2026-05-01",
       "updated_by_staff_id": "ST-2007"
     },
@@ -313,6 +328,7 @@
       "staff_roles": null,
       "allow_cancel": false,
       "allow_start_override": false,
+      "start_override_roles": null,
       "updated": "2026-05-01",
       "updated_by_staff_id": "ST-2007"
     },
@@ -337,6 +353,7 @@
       "staff_roles": null,
       "allow_cancel": false,
       "allow_start_override": false,
+      "start_override_roles": null,
       "updated": "2026-05-01",
       "updated_by_staff_id": "ST-2007"
     },
@@ -361,6 +378,7 @@
       "staff_roles": null,
       "allow_cancel": false,
       "allow_start_override": false,
+      "start_override_roles": null,
       "updated": "2026-11-20",
       "updated_by_staff_id": "ST-2010",
       "age": 26,
@@ -391,6 +409,7 @@
       "staff_roles": null,
       "allow_cancel": false,
       "allow_start_override": false,
+      "start_override_roles": null,
       "updated": "2026-11-20",
       "updated_by_staff_id": "ST-2010",
       "age": 18,
@@ -422,8 +441,96 @@
       ],
       "allow_cancel": false,
       "allow_start_override": false,
+      "start_override_roles": null,
       "updated": "2026-12-02",
       "updated_by_staff_id": "ST-2010"
+    },
+    {
+      "rule_id": "DDR-016",
+      "name": "CalWORKs 6-Month Checklist",
+      "status": "active",
+      "first_due": {
+        "n": 6,
+        "unit": "months"
+      },
+      "anchor": "program-enroll",
+      "repeat": {
+        "n": 12,
+        "unit": "months"
+      },
+      "warn": {
+        "n": 30,
+        "unit": "days"
+      },
+      "scope": {
+        "type": "all"
+      },
+      "ages": null,
+      "staff_roles": null,
+      "allow_cancel": false,
+      "allow_start_override": false,
+      "start_override_roles": null,
+      "updated": "2026-12-10",
+      "updated_by_staff_id": "ST-2010"
+    },
+    {
+      "rule_id": "DDR-017",
+      "name": "CalWORKs Annual Checklist",
+      "status": "active",
+      "first_due": {
+        "n": 12,
+        "unit": "months"
+      },
+      "anchor": "program-enroll",
+      "repeat": {
+        "n": 12,
+        "unit": "months"
+      },
+      "warn": {
+        "n": 30,
+        "unit": "days"
+      },
+      "scope": {
+        "type": "all"
+      },
+      "ages": null,
+      "staff_roles": null,
+      "allow_cancel": false,
+      "allow_start_override": false,
+      "start_override_roles": null,
+      "updated": "2026-12-10",
+      "updated_by_staff_id": "ST-2010"
+    },
+    {
+      "rule_id": "DDR-018",
+      "name": "CalWORKs 3-Month Checklist",
+      "status": "active",
+      "first_due": {
+        "n": 3,
+        "unit": "months"
+      },
+      "anchor": "document",
+      "repeat": null,
+      "warn": {
+        "n": 30,
+        "unit": "days"
+      },
+      "scope": {
+        "type": "all"
+      },
+      "ages": null,
+      "staff_roles": null,
+      "allow_cancel": false,
+      "allow_start_override": true,
+      "start_override_roles": [
+        "QA / Compliance Specialist"
+      ],
+      "updated": "2026-12-10",
+      "updated_by_staff_id": "ST-2010",
+      "trigger_documents": [
+        "CalWORKs 6-Month Checklist",
+        "CalWORKs Annual Checklist"
+      ]
     }
   ]
 }

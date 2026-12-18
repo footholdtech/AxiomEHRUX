@@ -18,7 +18,8 @@ const SESSION = {
   added: { allergies: [], vitals: [], immunizations: [], injections: [], admins: [], meds: [], notes: [], diagnoses: [], problems: [], contacts: [] },
   medPatch: {},          // med_rx_id -> fields overriding the fixture row
   noteRead: {},          // note_id -> true | false (overrides the fixture's read_by for ME)
-  noteDeleted: {},       // note_id -> true (author removed their own note)
+  noteDeleted: {},       // note_id -> true (soft delete; production's Deleted flag)
+  notePatch: {},         // note_id -> edited fields plus updated_at / updated_by_staff_id (Update Info)
 };
 let _recId = 1;
 const newId = prefix => prefix + '-NEW-' + (_recId++);
@@ -195,9 +196,10 @@ function getServicePlans(client) {
 function getNotes(client) {
   const rows = client.records ? (client.records.notes || [])
     : own(RD.clientNotes, client.client_id).concat(own(SESSION.added.notes, client.client_id));
-  return rows.map(n => {
+  return rows.map(raw => {
+    const n = SESSION.notePatch[raw.note_id] ? { ...raw, ...SESSION.notePatch[raw.note_id] } : raw;
     const o = SESSION.noteRead[n.note_id];
-    const deleted = !!SESSION.noteDeleted[n.note_id];
+    const deleted = !!SESSION.noteDeleted[n.note_id] || !!raw.deleted;
     /* A deleted note can't be unread — there's nothing left to read. */
     return { ...n, deleted, read: deleted || (o === undefined ? (n.read_by || []).indexOf(ME.id) !== -1 : o) };
   }).sort(byDateDesc('timestamp'));
@@ -218,7 +220,19 @@ function setNoteRead(noteId, read) { SESSION.noteRead[noteId] = read; touchRecor
 const noteNeedsRead = n => !!n.notify_team && !n.read && !n.deleted;
 /* Authors may delete their own notes only. The row stays as a tombstone so the
    conversation around it still makes sense. */
-function deleteNote(noteId) { SESSION.noteDeleted[noteId] = true; touchRecords(); }
+/* Deleting is a soft delete, as in production: the note is hidden, not
+   erased, and Update Info records who deleted it and when. */
+const noteStamp = () => ({ updated_at: isoOf(TODAY) + 'T' + new Date().toTimeString().slice(0, 5) + ':00', updated_by_staff_id: ME.id });
+function deleteNote(noteId) {
+  SESSION.noteDeleted[noteId] = true;
+  SESSION.notePatch[noteId] = { ...(SESSION.notePatch[noteId] || {}), ...noteStamp() };
+  touchRecords();
+}
+/* Internal Notes › Edit: topic, importance and text, with Update Info. */
+function editNote(noteId, { topic, importance, body }) {
+  SESSION.notePatch[noteId] = { ...(SESSION.notePatch[noteId] || {}), topic, importance, body, ...noteStamp() };
+  touchRecords();
+}
 /* Production's patient-note fields: topic and importance (required), shown in
    the client header (always, for now), plus Notify Care Team — the flag that
    sends it to colleagues' notification centers with a read receipt. */

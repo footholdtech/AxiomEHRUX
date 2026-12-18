@@ -20,9 +20,12 @@ productivity goal. It's grounded in the Radicle User Research page
 
 | Place | What |
 | --- | --- |
-| **Home › My Productivity** | The full widget, first on the dashboard. Day, Week or Month, with previous and next. Goal tiles, a chart of activity over time, work tiles. Hours or minutes. |
+| **Home › My Productivity** | The full widget, below My Clients and the Approvals & Tasks / Critical Info row. Day, Week or Month, with previous and next. Goal tiles, a chart of activity over time, work tiles. Hours or minutes. |
 | **Client Summary › My Time With *client*** | The slim version: this week or this month, for that client and the signed-in clinician only, plus their last eight weeks of billable time together. |
 | **AI Assistant** | "What's my productivity for the week?" (a suggested prompt) and typed questions such as "How many billable hours do I have this month?". In a chart, the same questions answer for that client only. |
+
+It was first on Home until 2026-12-10. Lisa moved it down: the caseload
+is what a clinician acts on, and productivity is something they refer to.
 
 My Productivity replaced the artboard's old "Productivity" module. That was
 a client list filtered by Up to Date, Upcoming and Overdue, which duplicated
@@ -52,6 +55,13 @@ things:
 
 The chart has a hover tooltip on each bar and a Table view. It's drawn at its
 measured width, so text is never stretched.
+
+It's kept quiet on purpose (2026-12-10, after Lisa found the first version
+visually arresting "and not in a good way"):
+- 132px tall, with three to five gridlines;
+- bars at most 20px wide;
+- expected marks as thin solid lines in the secondary text colour;
+- a week shows the agency's workdays only, unless a weekend has time on it.
 
 **Work tiles:**
 - Total Appointments.

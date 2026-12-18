@@ -64,7 +64,7 @@ const SB_BASE = '/service-builder';
    One store for services, templates and the client instances the staff side
    creates, so the Due Date Rules counts, the editor and a chart all read the
    same thing. */
-const SB_KEY = 'axiom-services-v1';
+const SB_KEY = 'axiom-services-v2'; /* v2 (2026-12-10): the CalWORKs checklists */
 const sbSeed = () => clone({ services: SB_DATA.services || [], templates: SB_DATA.templates || [], instances: SB_DATA.instances || [] });
 const SB_STORE = (() => {
   let state;
@@ -139,7 +139,7 @@ function sbDeadlinePhrase(r) {
 /* Short, for a table cell: "within 14 days of referral". */
 const sbDeadlineShort = r => (crIsAge(r)
   ? (r.first.n === 0 ? 'on ' + crOrd(r.age) + ' birthday' : crSpan(r.first) + ' ' + r.when + ' turning ' + r.age)
-  : (r.first.n === 0 ? 'at ' : 'within ' + crSpan(r.first) + ' of ') + CR_ANCHOR[r.anchor].short.replace(/ start$/, '')) + (r.repeat ? ', every ' + crSpan(r.repeat) : '');
+  : (r.first.n === 0 ? 'at ' : 'within ' + crSpan(r.first) + ' of ') + crAnchorShort(r).replace(/ start$/, '')) + (r.repeat ? ', every ' + crSpan(r.repeat) : '');
 
 /* Every compartment, with how to say what it holds. Drives the cards, the
    version compare and the review step of New Service. */
@@ -351,13 +351,13 @@ function SbServicesTable({ store }) {
         <div className="cr-filter"><Dropdown id="sb-status" value={status} options={SB_STATUS_FILTERS} onChange={setStatus} /></div>
       </div>
       <div className="table-wrap" ref={wrapRef}>
-        <table className={'data-table cr-table sb-table sb-table--' + tier}>
+        <table className={'data-table cr-table sb-table sb-table--' + tier + (tier === 'full' ? ' pin-act' : '')}>
           <thead><tr>
             <th>Service</th>{tier !== 'stack' && <th>Staff Complete</th>}
             {tier === 'full' ? <React.Fragment><th>Programs</th><th>Roles</th></React.Fragment> : tier === 'compact' && <th>Programs and Roles</th>}
             {(tier === 'full' || tier === 'compact') && <th>Codes</th>}
             {tier !== 'stack' && <th>Version</th>}
-            {tier === 'full' && <React.Fragment><th>Status</th><th><span className="sr-only">Actions</span></th></React.Fragment>}
+            {tier === 'full' && <React.Fragment><th>Status</th><th>Actions</th></React.Fragment>}
           </tr></thead>
           <tbody>
             {rows.map(x => {
@@ -436,13 +436,13 @@ function SbTemplatesTable({ store, onUse }) {
         </div>
       </div>
       <div className="table-wrap" ref={wrapRef}>
-        <table className={'data-table cr-table sb-table sb-table--' + tier}>
+        <table className={'data-table cr-table sb-table sb-table--' + tier + ' pin-act'}>
           <thead><tr>
             <th>Template</th>
             {tier === 'full' && <React.Fragment><th>Collection</th><th>Built By</th></React.Fragment>}
             {(tier === 'full' || tier === 'compact') && <React.Fragment><th>Staff Complete</th><th>Services Made From It</th></React.Fragment>}
             {tier === 'full' && <th>Last Changed</th>}
-            <th><span className="sr-only">Actions</span></th>
+            <th>Actions</th>
           </tr></thead>
           <tbody>
             {rows.map(t => {
@@ -1148,7 +1148,7 @@ function SbSaveVersionOverlay({ mode, service, base, draft, rules, onSave, onClo
           <div className="pref-label">Changes in This Version</div>
           {changes.length || renamed ? (
             <table className="data-table sb-diff">
-              <thead><tr><th /><th>Before</th><th>After</th></tr></thead>
+              <thead><tr><th>Field</th><th>Before</th><th>After</th></tr></thead>
               <tbody>
                 {renamed && <tr><th>Name</th><td className="wrap">{service.name}</td><td className="wrap">{draft.name.trim()}</td></tr>}
                 {changes.map(c => <tr key={c.label}><th>{c.label}</th><td className="wrap">{c.before}</td><td className="wrap">{c.after}</td></tr>)}
@@ -1171,7 +1171,7 @@ function SbHistoryOverlay({ service, rules, onClose }) {
       footer={<React.Fragment><span className="spacer" /><Button variant="primary" onClick={onClose}>Done</Button></React.Fragment>}>
       <div className="cr-svc-scroll">
         <table className="data-table cr-svc-table sb-hist">
-          <thead><tr><th>Version</th><th>Effective</th><th>Changed</th><th>Note</th><th /></tr></thead>
+          <thead><tr><th>Version</th><th>Effective</th><th>Changed</th><th>Note</th><th>Actions</th></tr></thead>
           <tbody>
             {vs.map(v => {
               const prev = service.versions.find(x => x.version === v.version - 1);
@@ -1190,7 +1190,7 @@ function SbHistoryOverlay({ service, rules, onClose }) {
                     <tr className="sb-hist-diff"><td colSpan={5}>
                       {diff.length ? (
                         <table className="data-table sb-diff">
-                          <thead><tr><th /><th>Version {prev.version}</th><th>Version {v.version}</th></tr></thead>
+                          <thead><tr><th>Field</th><th>Version {prev.version}</th><th>Version {v.version}</th></tr></thead>
                           <tbody>{diff.map(c => <tr key={c.label}><th>{c.label}</th><td className="wrap">{c.before}</td><td className="wrap">{c.after}</td></tr>)}</tbody>
                         </table>
                       ) : <div className="cr-applied-empty">Saved with no configuration changes.</div>}

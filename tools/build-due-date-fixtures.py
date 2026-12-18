@@ -6,7 +6,8 @@ an admin would name them: the brief's two (IBHIS CANS every 6 months for
 child programs; an annual consent for all programs) and the shapes an agency
 typically needs around them.
 
-Each rule says when it's due (relative to a start date, or to a birthday)
+Each rule says when it's due (relative to a start date, a birthday, or the
+completion of another document)
 and which clients it's for: programs AND, optionally, an age range AND the
 assigned staff's role. Programs are the population in Axiom, so there is no
 separate population tag. A rule has no stop setting: it stops for a client
@@ -33,17 +34,27 @@ OUT = ROOT / "fixtures" / "reference-data" / "due_date_rules.json"
 # There is no stop setting. A rule stops for a client when they no longer
 # match it (they leave its programs, age out of its range, lose that
 # assignment) or their record becomes inactive.
+# A start date override names the roles that may use it: a compliance
+# role by default, never any staff member.
+OVERRIDE_DEFAULT = ["QA / Compliance Specialist"]
+
 def rule(rid, name, *, first, anchor, repeat, warn, scope, ages=None, roles=None, status="active",
-         cancel=False, override=False, updated="2026-08-14", by="ST-2010"):
-    return {
+         cancel=False, override=False, override_roles=None, docs=None, updated="2026-08-14", by="ST-2010"):
+    r = {
         "rule_id": rid, "name": name, "status": status,
         "first_due": {"n": first[0], "unit": first[1]}, "anchor": anchor,
         "repeat": None if repeat is None else {"n": repeat[0], "unit": repeat[1]},
         "warn": {"n": warn[0], "unit": warn[1]},
         "scope": scope, "ages": ages, "staff_roles": roles,
         "allow_cancel": cancel, "allow_start_override": override,
+        "start_override_roles": (override_roles or OVERRIDE_DEFAULT) if override else None,
         "updated": updated, "updated_by_staff_id": by,
     }
+    # Counted from another document's completion: the anchor is "document"
+    # and `trigger_documents` names them, as Service Builder's library does.
+    if anchor == "document":
+        r["trigger_documents"] = list(docs or [])
+    return r
 
 # Counted from a birthday: "6 months before the client turns 18". The
 # anchor is "age"; `age` is the birthday and `when` is before or after it.
@@ -66,7 +77,8 @@ RULES = [
     rule("DDR-002", "Standard Annual Consent", first=(12, "months"), anchor="program-enroll",
          repeat=(12, "months"), warn=(2, "months"), scope=ALL, updated="2026-06-18"),
     rule("DDR-003", "Service Plan Review", first=(30, "days"), anchor="program-enroll",
-         repeat=(6, "months"), warn=(14, "days"), scope=ALL, override=True, updated="2026-08-14"),
+         repeat=(6, "months"), warn=(14, "days"), scope=ALL, override=True,
+         override_roles=["QA / Compliance Specialist", "Clinical Director"], updated="2026-12-10"),
     rule("DDR-004", "Post-Discharge Follow-Up", first=(7, "days"), anchor="discharge", repeat=None,
          warn=(2, "days"), scope=ALL, cancel=True, updated="2026-05-30", by="ST-2007"),
     rule("DDR-005", "First Contact After Assignment", first=(10, "days"), anchor="assignment",
@@ -101,6 +113,17 @@ RULES = [
     rule("DDR-015", "AIMS Every 6 Months", first=(6, "months"), anchor="assignment",
          repeat=(6, "months"), warn=(14, "days"), scope=ALL, roles=["Psychiatric Provider"],
          updated="2026-12-02"),
+    # CalWORKs checkpoints, from a customer's email: the 3-month checklist
+    # falls between the 6-month and annual ones, so it counts from their
+    # completion rather than from enrollment. If a checkpoint is late, the
+    # 3-month one moves with it.
+    rule("DDR-016", "CalWORKs 6-Month Checklist", first=(6, "months"), anchor="program-enroll",
+         repeat=(12, "months"), warn=(30, "days"), scope=ALL, updated="2026-12-10"),
+    rule("DDR-017", "CalWORKs Annual Checklist", first=(12, "months"), anchor="program-enroll",
+         repeat=(12, "months"), warn=(30, "days"), scope=ALL, updated="2026-12-10"),
+    rule("DDR-018", "CalWORKs 3-Month Checklist", first=(3, "months"), anchor="document", repeat=None,
+         warn=(30, "days"), scope=ALL, docs=["CalWORKs 6-Month Checklist", "CalWORKs Annual Checklist"],
+         override=True, updated="2026-12-10"),
 ]
 
 def main():
@@ -112,7 +135,7 @@ def main():
             "fields": {
                 "rules": ["rule_id", "name", "status", "first_due", "anchor", "repeat", "warn", "scope",
                           "ages", "staff_roles", "allow_cancel", "allow_start_override", "updated",
-                          "updated_by_staff_id", "age", "when"],
+                          "updated_by_staff_id", "age", "when", "trigger_documents", "start_override_roles"],
             },
         },
         "rules": RULES,

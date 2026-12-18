@@ -729,11 +729,11 @@ function ResidentialPage() {
           <div className="res-hint">Select residents to start a worklist, then work down the list one client at a time. Each check saves to that client’s chart.</div>
         )}
         <div className="table-wrap">
-          <table className="data-table res-table">
+          <table className="data-table res-table pin-act">
             <thead><tr>
               <th className="res-check"><Checkbox checked={allOn} indeterminate={!allOn && someOn} onChange={toggleAll} ariaLabel="Select all residents shown" /></th>
               <th>Room / Bed</th><th>Client</th><th>DOB</th><th>Admitted</th><th>Legal Status</th>
-              <th>Last Contraband Check</th><th>Last Room Check</th><th />
+              <th>Last Contraband Check</th><th>Last Room Check</th><th style={{ textAlign: 'right' }}>Actions</th>
             </tr></thead>
             <tbody>
               {rows.map(c => {

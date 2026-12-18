@@ -32,13 +32,16 @@ the order processes are completed in. This page covers only the cadence.
 - Seed data:
   - `tools/build-due-date-fixtures.py` writes `due_date_rules.json`.
   - `tools/build-service-fixtures.py` writes `services.json`, with 11
-    templates, 32 versioned services and the building block libraries.
-  - Fifteen seed rules. DDR-010 to 012 are service deadlines (an intake
-    within 5 or 14 days of referral, discharge paperwork within 3 days).
-    DDR-013 and 014 count from a birthday; DDR-015 has a staff role
-    condition.
-- Storage key `axiom-due-date-rules-v5`. Each move reset rule edits saved in
-  the browser.
+    templates, 35 versioned services and the building block libraries.
+  - Eighteen seed rules:
+    - DDR-010 to 012 are service deadlines (an intake within 5 or 14 days
+      of referral, discharge paperwork within 3 days);
+    - DDR-013 and 014 count from a birthday;
+    - DDR-015 has a staff role condition;
+    - DDR-016 to 018 are the CalWORKs checklists, and DDR-018 counts from
+      another document's completion.
+- Storage key `axiom-due-date-rules-v6`; it moved to v6 on 2026-12-10 for
+  the CalWORKs rules. Each move reset rule edits saved in the browser.
 - The old `/compliance-rules` routes still resolve.
 
 ## One screen, conditions joined by AND
@@ -69,7 +72,8 @@ the extra conditions.
 | Field | Values | Notes |
 | --- | --- | --- |
 | First due | *n* days / weeks / months / years **after** a start date, or **before / after** the client turns *age* | 0 means due on the start date or birthday |
-| Start date (anchor) | Client assignment to provider · Client referral date · IBHIS enrollment start date · Client reassignment · Client enrollment start date · Program enrollment start date · Client discharge date · Client turns an age | The brief's list, in the brief's order, plus a birthday |
+| Start date (anchor) | Client assignment to provider · Client referral date · IBHIS enrollment start date · Client reassignment · Client enrollment start date · Program enrollment start date · Client discharge date · Another document is completed · Client turns an age | The brief's list, in the brief's order, plus a document's completion and a birthday |
+| Completion of | one or more documents from Service Builder's library | Only for "Another document is completed". See "Counted from another document" |
 | Then | due every *n* days / weeks / months / years, **or** not due again | |
 | Counted from | the previous due date (fixed schedule) **or** the date it was last completed (rolling) | See "Scheduling" below |
 | Warn staff | *n* days / weeks / months before each due date | 0 means no warning |
@@ -77,7 +81,7 @@ the extra conditions.
 | And aged | *min* to *max*, either blank for open-ended | Optional condition |
 | And assigned to | one or more staff roles | Optional condition |
 | Staff can mark it not needed for a client | off by default | See "Staff overrides" |
-| Staff can change a client's start date | off by default | Lets staff enter a different start date, with a reason; every due date recalculates from it |
+| Allow a client's start date to be changed | off by default | Only by the roles chosen (QA / Compliance Specialist by default). A different start date, with a reason; every due date recalculates from it |
 | Name | optional | Left blank, a name is generated from the logic |
 | Status | Active / Inactive | An inactive rule stays attached but tracks nothing and reminds no one |
 
@@ -136,6 +140,44 @@ Nothing happens on its own at an age. An agency might call a rule "Standard
 Insurance Age Out", but it's built as a due date before a birthday, and
 staff act on it, usually by starting discharge paperwork.
 
+## Counted from another document
+
+Added 2026-12-10, from a customer's email about their **CalWORKs 3-Month
+Checklist**: it "only needs to populate between the scheduled 6-month and
+annual checklist", and asks different questions from them.
+
+The rule reads:
+
+> First due **3 months** after the **completion of** **CalWORKs 6-Month
+> Checklist or CalWORKs Annual Checklist**. Then not due again.
+
+- **The start date is a document's completion.** Pick "Another document is
+  completed" in the start-date menu. The menu then reads "completion of",
+  and a picker of Service Builder's documents appears beside it. One
+  document or several; any of them counts.
+- **Each completion starts it over.** Completing a 6-month or annual
+  checklist creates a new 3-month due date. If one is still open, it's
+  replaced rather than stacked. So it's normally "not due again", and the
+  builder sets that when you pick this start date.
+- **It follows the real dates.** The seed client Emily Nguyen completed her
+  annual checklist on 07/01, 10 days late. Her 3-month checklist is due
+  10/01, not 09/21, and her chart's Services page says what it was counted
+  from.
+- **Why not a fixed schedule?** "First due 9 months after enrollment, then
+  every 6 months" lands between the checkpoints too, but only while every
+  checkpoint is on time. Counting from completion keeps the spacing the
+  customer cares about.
+- **Errors and notes:**
+  - choosing no document is an error;
+  - a rule that governs one of its own trigger documents gets a note, since
+    each completion would schedule the next. The rolling "counted from the
+    date it was last completed" says that more plainly;
+  - a repeating document rule gets a note that it repeats until a trigger
+    document is completed again.
+- **Staff side.** A due date counted from a document doesn't exist until
+  one of those documents has been completed for the client
+  (`sbLastCompleted` in `56-services-staff.jsx`).
+
 ## Staff overrides
 
 Both are off by default.
@@ -147,8 +189,20 @@ Both are off by default.
   dismiss, for a document that isn't really due for this client. The
   reason stays on the record. It can be turned back on from the client's
   due dates; who may do that is open question 6.
-- **Staff can change a client's start date**, or correct their date of
-  birth for a birthday rule, with a reason.
+- **Allow a client's start date to be changed**, or a date of birth to be
+  corrected for a birthday rule, or the completion date a document rule
+  counts from. With a reason.
+  - **Only the roles chosen can.** Added 2026-12-10, from customer
+    feedback: agencies don't want any staff member moving a due date.
+    Usually it's someone in compliance.
+  - Turning it on picks **QA / Compliance Specialist**. The admin can add
+    or swap roles; at least one is required.
+  - Everyone else sees the date, who changed it and why, but can't change
+    it.
+  - "Mark it not needed" stays open to any staff member, on purpose. It's
+    for the clinician stuck with a reminder they can't clear, so limiting
+    it to compliance would bring that problem back. It could take the same
+    role picker if customers ask.
 
 ## Seed rules
 
@@ -158,7 +212,7 @@ Every seed rule has a name an admin would give it:
 | --- | --- | --- |
 | IBHIS CANS Reassessment | 6 months after the IBHIS enrollment start, then every 6 months · Recovery Today, Safe Harbor · ages 0 to 20 | 4 |
 | Standard Annual Consent | Annual from program enrollment · warning 2 months before · All programs | 43 |
-| Service Plan Review | 30 days after program enrollment, then every 6 months | 23 |
+| Service Plan Review | 30 days after program enrollment, then every 6 months · start date changeable by QA / Compliance Specialist or Clinical Director | 23 |
 | Post-Discharge Follow-Up | One-time, 7 days after discharge · staff can cancel | 3 |
 | First Contact After Assignment | One-time, 10 days after provider assignment | 26 |
 | Post Reassignment Satisfaction | One-time, 30 days after reassignment | 26 |
@@ -168,6 +222,9 @@ Every seed rule has a name an admin would give it:
 | Standard Insurance Age Out | Once, 60 days before turning 26 · all programs | 0 |
 | Transition Plan Before 18 | Once, 6 months before turning 18 · Recovery Today, Safe Harbor | 0 |
 | AIMS Every 6 Months | Every 6 months from provider assignment · assigned to a Psychiatric Provider | 0 |
+| CalWORKs 6-Month Checklist | 6 months after program enrollment, then every 12 months | 1 |
+| CalWORKs Annual Checklist | 12 months after program enrollment, then every 12 months | 1 |
+| CalWORKs 3-Month Checklist | 3 months after the completion of the 6-month or annual checklist, each time · start date changeable by QA / Compliance Specialist | 1 |
 
 
 ## Generated names
@@ -265,9 +322,10 @@ same store as Service Builder, so an edit there shows here at once.
 5. **IBHIS is LA County's system.** "IBHIS enrollment start date" is a
    county-specific anchor. A generalised "external system enrollment start
    (IBHIS, …)" would serve other counties and states without a one-off.
-6. **Overrides.** Who can mark a due date not needed, or change a start
-   date (any staff, or a role)? Who can turn a "not needed" back on? Does
-   either need a supervisor's approval? Where is the reason reported?
+6. **Overrides.** Changing a start date is now limited to roles chosen on
+   the rule. Still open: who can turn a "not needed" back on, whether either
+   needs a supervisor's approval, and where the reason is reported. Is a
+   role enough, or do agencies also want named people?
 7. **Date of birth quality.** Estimated or missing dates of birth are
    common. What does a birthday rule or an age range do when there isn't
    one?
@@ -283,3 +341,12 @@ same store as Service Builder, so an edit there shows here at once.
     client's assigned staff (care team) having that role, so the due date
     lands on that person's list. Confirm, and say what happens when a
     client has two assigned staff in different roles.
+11. **Document start dates.** Questions for the CalWORKs customer and for
+    engineering:
+    - Is a 3-month checklist also due 3 months after intake? If so, the
+      intake document goes in the same list.
+    - When a checkpoint is very late, should the 3-month one be skipped if
+      the next checkpoint is due within a month of it?
+    - Does a draft, or only a signed document, count as completed?
+    - If a trigger document is deleted or voided, does the due date it
+      created go away?

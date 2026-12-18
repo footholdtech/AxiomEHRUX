@@ -51,11 +51,10 @@ left nav and global search, where people expect to leave the chart.
   role's tab set (name)". The other options are every active agency set and
   any sets the person has made. Choosing your role's set stores "auto", so
   you keep following your role if an admin later reassigns it.
-- **Tabs Set menu in the chart.** You can search sets by name or by the pages
-  they contain. The list is split into "Agency tab sets" and "My tab sets",
-  each set shows its pages, and your role's set is tagged. Choosing a set
-  switches to it straight away and saves the choice, the same as
-  Preferences. The menu ends with **Add New Tabs Set**.
+- **No Tabs Set menu in the chart (removed 2026-12-18).** It took width
+  the tabs need. Switching sets is in Preferences only. Making your own set
+  starts from Edit / Customize on the current set; there is no longer a
+  blank **Add New Tabs Set** for staff.
 - **Edit (pencil).**
   - On an agency set, the pencil reads **Customize**. It opens a copy called
     "My [set name]", because staff can't change what their agency assigned.
@@ -64,8 +63,9 @@ left nav and global search, where people expect to leave the chart.
 
 ## In the chart: the DS `tabs set` component (RDS 4666:71569)
 
-The bar is one row of contained tabs, with More, Edit and Tabs Set at the
-right, all sitting on one baseline.
+The bar is one row of contained tabs, with More and Edit at the right, all
+sitting on one baseline. The DS component also has a Tabs Set button there;
+the prototype leaves it out so more tabs fit.
 
 - **The set keeps its order.** The old strip moved whatever you picked from
   More to the front, which changed the order you had learned. Now the tab row
@@ -113,8 +113,6 @@ list page shows the fallback to the default set.
 
 ## Open questions
 
-- Should the Tabs Set button show the name of the current set? The DS label is
-  "Tabs Set", and the prototype follows the DS.
 - Should temporary tabs survive a reload or a sign-out? In the prototype they
   only last for the current chart visit.
 - When an agency changes a set, should staff who made a copy of it be told?

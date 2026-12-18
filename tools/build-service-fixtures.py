@@ -94,6 +94,10 @@ DOCUMENTS = [
     ("Service Plan", "Plan", "DDR-003"), ("Support & Safety Plan", "Plan", None),
     ("Discharge Plan", "Plan", None), ("Closure", "Form", None),
     ("Client Satisfaction Survey", "Form", None), ("Quality of Life Questionnaire", "Form", "DDR-002"),
+    # A customer's CalWORKs checkpoints. The 3-month one counts from the
+    # completion of the other two (DDR-018).
+    ("CalWORKs 3-Month Checklist", "Assessment", "DDR-018"), ("CalWORKs 6-Month Checklist", "Assessment", "DDR-016"),
+    ("CalWORKs Annual Checklist", "Assessment", "DDR-017"),
 ]
 APPOINTMENT_TYPES = [
     ("Initial Session", "DDR-005"), ("Follow-Up Session", None),
@@ -350,6 +354,16 @@ add("SVC-030", "Nurse Visit", None, versions=[
                                 payors=MEDICAID_COUNTY, funding=MEDICAID_COUNTY_F, duration=15, steps=[doc("Nurse Progress Note")]),
         note="Created from scratch.")])
 
+# CalWORKs checkpoints: one document each, not billed. The 3-month checklist
+# is due 3 months after either of the others is completed.
+for sid, name, rid in [("SVC-033", "CalWORKs 3-Month Checklist", "DDR-018"),
+                       ("SVC-034", "CalWORKs 6-Month Checklist", "DDR-016"),
+                       ("SVC-035", "CalWORKs Annual Checklist", "DDR-017")]:
+    add(sid, name, None, created="2026-12-10", versions=[
+        ver(1, "2026-07-01", config(description="CalWORKs welfare-to-work checkpoint. Not billed.", roles_=roles("CM", "SW", "TH"),
+                                    programs=OUTPATIENT, steps=[doc(name, rid)]),
+            changed="2026-12-10", note="Created from scratch.")])
+
 # ---- Staff security ---------------------------------------------------------
 # ST-2003 (Priya Raman, Social Worker) is the signed-in user. She is cleared
 # for mental health records but not Part 2, and not for Peer Connect — so a
@@ -402,6 +416,11 @@ INSTANCES = [
     # Emily Nguyen: weekly therapy, one of them before v3 took effect.
     inst("SI-007", "CL-100236", "SVC-001", "2026-09-17", done={"Psychotherapy Progress Note": "2026-09-17"}),
     inst("SI-008", "CL-100236", "SVC-001", "2026-06-25", done={"Psychotherapy Progress Note": "2026-06-25"}),
+    # Her CalWORKs annual checklist was due on her enrollment anniversary
+    # (06/21) and completed 10 days late, so the 3-month checklist is due
+    # 10/01, not 09/21, and staff are being warned now.
+    inst("SI-009", "CL-100236", "SVC-035", "2026-07-01", done={"CalWORKs Annual Checklist": "2026-07-01"}),
+    inst("SI-010", "CL-100236", "SVC-033", "2026-09-24"),
 ]
 
 def main():

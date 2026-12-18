@@ -209,14 +209,22 @@ function ProdChart({ s, unit, showNon, label }) {
   const [view, setView] = useState('chart');
   /* Drawn at the width it has, so text and marks are never stretched. */
   const [ref, w] = useElementWidth();
-  const W = Math.max(280, w || 640), H = 200, padL = 36, padB = 24, padT = 10;
-  const b = s.buckets;
+  /* Kept quiet on purpose (2026-12-10): it sits among Home's work modules,
+     so it's short, the bars are thin, and the goal marks are hairlines.
+     A week shows the agency's workdays only, unless a weekend has time. */
+  const W = Math.max(280, w || 640), H = 132, padL = 32, padB = 22, padT = 8;
   const val = x => x.billable + x.pending + (x.future ? x.scheduled : 0) + (showNon ? x.nonBillable : 0);
+  const DOW = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+  const workdays = PROD_CFG.workdays || ['mon', 'tue', 'wed', 'thu', 'fri'];
+  const b = s.period.kind === 'week'
+    ? s.buckets.filter(x => !x.start || workdays.includes(DOW[x.start.getDay()]) || val(x) > 0 || x.nonBillable > 0)
+    : s.buckets;
   const maxV = Math.max(60, ...b.map(x => Math.max(val(x), x.expected || 0)));
-  const step = unit === 'min' ? (maxV > 1200 ? 600 : maxV > 480 ? 120 : 60) : (maxV / 60 > 20 ? 600 : maxV / 60 > 8 ? 120 : 60);
+  /* Three to five gridlines: the chart is short. */
+  const step = maxV <= 240 ? 60 : maxV <= 600 ? 120 : maxV <= 1200 ? 300 : 600;
   const top = Math.ceil(maxV / step) * step;
   const y = v => padT + (H - padT - padB) * (1 - v / top);
-  const slot = (W - padL) / b.length, bw = Math.min(44, slot * 0.56);
+  const slot = (W - padL) / b.length, bw = Math.min(20, slot * 0.4);
   const ticks = []; for (let v = 0; v <= top; v += step) ticks.push(v);
   const tickLabel = v => (unit === 'min' ? v : v / 60);
   const fmt = m => prodFmt(m, unit);
@@ -273,7 +281,7 @@ function ProdChart({ s, unit, showNon, label }) {
                   {seg(cx, v1, v2, 'prod-fill--pending', 'p', topSeg === 'pen')}
                   {x.future && seg(cx, v2, v3, 'prod-fill--scheduled', 's', topSeg === 'sch')}
                   {showNon && seg(cx, v3, v4, 'prod-fill--non', 'n', topSeg === 'non')}
-                  {x.expected > 0 && <line x1={cx - 6} x2={cx + bw + 6} y1={y(x.expected)} y2={y(x.expected)} className="prod-goal" />}
+                  {x.expected > 0 && <line x1={cx - 4} x2={cx + bw + 4}y1={y(x.expected)} y2={y(x.expected)} className="prod-goal" />}
                   <rect x={padL + slot * i} y={padT} width={slot} height={H - padT - padB} className="prod-hit"
                     onMouseEnter={() => setHover(i)} />
                   <text x={padL + slot * i + slot / 2} y={H - 6} textAnchor="middle" className={'prod-axis' + (x.start && isoOf(x.start) === isoOf(TODAY) ? ' is-today' : '')}>{x.label}</text>

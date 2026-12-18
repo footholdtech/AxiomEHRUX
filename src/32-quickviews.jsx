@@ -966,26 +966,26 @@ function ClinicalQuickView(props) {
 }
 const isClinicalQV = key => !!(CLINICAL_QV[key] || (QV_BY_KEY[key] && QV_BY_KEY[key].form));
 
-/* ================= Client notes =================
+/* ================= Internal notes =================
    Notes care-team staff leave each other about this client. Always in the
    header — not configurable — because missing one is a care risk, not a
    preference. The badge counts notes sent with Notify Care Team that the
-   signed-in user hasn't marked read — the same notes the bell counts. */
+   signed-in user hasn't marked read — the same notes the bell counts.
+   The button opens the Internal Notes page (39-internal-notes.jsx); until
+   2026-12-15 it opened a dialog, which was too cramped for agencies that
+   write dozens of notes a week (AX2-10730). */
 function ClientNotesButton({ client, preview }) {
   useRecordsVersion();
-  const [open, setOpen] = useState(false);
+  const guard = useGuard();
   const unread = getNotes(client).filter(noteNeedsRead).length;
-  const label = 'Client Notes' + (unread ? ' · ' + unread + ' unread' : '');
+  const label = 'Internal Notes' + (unread ? ' · ' + unread + ' unread' : '');
   return (
-    <React.Fragment>
-      <Tooltip label={label}>
-        <button className="cph-icon-btn cph-notes-btn" aria-label={label} onClick={() => setOpen(true)}>
-          <Icon name="clientNote" size={20} />
-          {unread > 0 && <span className="cph-badge" aria-hidden="true">{unread > 99 ? '99+' : unread}</span>}
-        </button>
-      </Tooltip>
-      {open && <ClientNotesOverlay client={client} preview={preview} onClose={() => setOpen(false)} />}
-    </React.Fragment>
+    <Tooltip label={label}>
+      <button className="cph-icon-btn cph-notes-btn" aria-label={label} onClick={() => { if (!preview) openInternalNotes(guard, client); }}>
+        <Icon name="clientNote" size={20} />
+        {unread > 0 && <span className="cph-badge" aria-hidden="true">{unread > 99 ? '99+' : unread}</span>}
+      </button>
+    </Tooltip>
   );
 }
 
@@ -1005,10 +1005,12 @@ const staffRole = id => (STAFF[id] ? roleName(STAFF[id].role_id) : '');
 const NOTE_TOPICS = ['Alcohol use', 'Allergies', 'Annual exam', 'Arrest / incarceration', 'Benzodiazepines', 'Care coordination',
   'Contact information', 'Court / legal', 'Dental exam', 'Guardian', 'History', 'Hospital discharge', 'Housing', 'Illicit drug use',
   'Incomplete labs', 'Judicial review', 'Lab results', 'Medical follow-up', 'Medication box monitoring', 'Medications', 'No-shows',
-  'Opioids', 'Other', 'Overdose', 'Pending referral — prior authorization needed', 'Pharmacy', 'Referrals', 'Scheduling',
-  'Stimulants', 'Substance use', 'Suboxone treatment', 'Therapy', 'Transportation'];
+  'Opioids', 'Overdose', 'Pending referral — prior authorization needed', 'Pharmacy', 'Referrals', 'Scheduling',
+  'Stimulants', 'Substance use', 'Suboxone treatment', 'Therapy', 'Transportation',
+  /* A system "Other", always last, whether or not the agency added its own
+     (AX2-10730 AC12). */
+  'Other'];
 const NOTIFY_TEAM_TIP = 'Sends this note to the notification center of everyone on this client’s care team. It adds to their notification count until each person marks it read, and that read receipt is recorded. Leave it unchecked to keep the note on the client’s chart only. Use it for something the team needs to know today — a missed dose, a safety concern, a change in plan. For an emergency, call as well.';
-const NotesTitle = ({ children }) => <React.Fragment>{children} <span className="cn-internal">(Internal)</span></React.Fragment>;
 
 /* A new note's fields — production's: Importance (default Low) and Topic,
    both required, the note text, Display in Client Header (always on) and
@@ -1063,18 +1065,6 @@ function NoteFields({ draft, client, preview, onSubmit, rows = 2, trailing }) {
         {trailing}
       </div>
     </React.Fragment>
-  );
-}
-
-function AddInternalNoteOverlay({ client, onClose }) {
-  const guard = useGuard();
-  const draft = useNoteDraft(client);
-  const submit = () => { if (draft.post()) { guard.setToast({ status: 'success', title: 'Internal note added', detail: draft.d.notify ? 'The care team was notified.' : 'Saved to ' + client.name.split(' ')[0] + '’s chart.' }); onClose(); } };
-  return (
-    <Overlay size="md" title="Add Internal Note" subtitle={client.displayName} onClose={onClose} bodyClassName="cn-add-body"
-      footer={<React.Fragment><Button variant="secondary" onClick={onClose}>Cancel</Button><Button variant="primary" onClick={submit}>Post Note</Button></React.Fragment>}>
-      <NoteFields draft={draft} client={client} onSubmit={submit} rows={5} />
-    </Overlay>
   );
 }
 
@@ -1186,34 +1176,21 @@ function ClientNotesThread({ client, preview, className, composer = true }) {
   );
 }
 
-const markAllNotesRead = client => getNotes(client).filter(noteNeedsRead).forEach(n => setNoteRead(n.note_id, true));
-
-function ClientNotesOverlay({ client, preview, onClose }) {
-  useRecordsVersion();
-  const unread = getNotes(client).filter(noteNeedsRead).length;
-  return (
-    <Overlay size="md" title={<NotesTitle>Client Notes</NotesTitle>} onClose={onClose} bodyClassName="cn-ovl-body"
-      footer={<React.Fragment>
-        {!preview && <Button variant="ghost" disabled={!unread} onClick={() => markAllNotesRead(client)}>Mark All as Read{unread ? ' (' + unread + ')' : ''}</Button>}
-        <span className="spacer" /><Button variant="secondary" onClick={onClose}>Close</Button>
-      </React.Fragment>}>
-      <ClientNotesThread client={client} preview={preview} />
-    </Overlay>
-  );
-}
-
 /* Client Summary widget — the same thread, inline. */
 function ClientNotesPanel({ client }) {
   /* A summary, like the other widgets on this page: the thread only, no open
-     composer. Writing a note is a deliberate step, in a dialog. No count and
-     no Mark All as Read either — the thread scrolls, so "all" would include
-     notes nobody has looked at. */
-  const [adding, setAdding] = useState(false);
+     composer. Writing, finding and filtering notes happen on the Internal
+     Notes page (until 2026-12-15, Add opened a dialog). No count and no Mark
+     All as Read either — the thread scrolls, so "all" would include notes
+     nobody has looked at. */
+  const guard = useGuard();
   return (
-    <Panel title={<NotesTitle>Client Notes</NotesTitle>}
-      action={<Button size="sm" variant="secondary" onClick={() => setAdding(true)}><Icon name="plus" size={14} /> Add Internal Note</Button>}>
+    <Panel title="Internal Notes"
+      action={<span className="cn-panel-acts">
+        <Button size="sm" variant="ghost" onClick={() => openInternalNotes(guard, client)}>View All</Button>
+        <Button size="sm" variant="secondary" onClick={() => openInternalNotes(guard, client, 'internal-notes-input')}><Icon name="plus" size={14} /> Add Internal Note</Button>
+      </span>}>
       <ClientNotesThread client={client} className="cn-wrap--panel" composer={false} />
-      {adding && <AddInternalNoteOverlay client={client} onClose={() => setAdding(false)} />}
     </Panel>
   );
 }
