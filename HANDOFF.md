@@ -567,7 +567,7 @@ Full behaviour in `TAB-SETS-SPEC.md`; code in `src/53-tabsets.jsx`.
 - **Admin** › User Interface Options › Tab Sets. List and edit pages mirror
   the client header ones: name, roles (one set per role), Active, Default,
   and a two-column picker with a live preview strip.
-- **Staff** pick a set in Preferences or from Tabs Set in the chart, and can
+- **Staff** pick a set in Preferences (the chart's Tabs Set menu was removed 2026-12-18), and can
   copy an agency set or start one of their own. Personal sets live in prefs.
 - **In the chart**, `ChartTabBar` replaces `TabStrip`. The set keeps its order
   and the track scrolls. More reaches every client page, and pages outside
@@ -639,8 +639,8 @@ code is in `src/55-service-builder.jsx`; staff code is in
   - `DischargePlan` calls `sbDocFiled`;
   - `ScheduleAppointmentOverlay` has an `onScheduled` hook;
   - `AddNoteMenu` lists service notes.
-- **Storage.** `axiom-services-v1` holds services, templates and instances.
-  Clear it to reseed.
+- **Storage.** `axiom-services-v2` holds services, templates and instances
+  (v1 until 2026-12-10). Clear it to reseed.
 
 ### Keyboard and control height (2026-11-16)
 
@@ -713,6 +713,9 @@ python3 tools/build-agency-clients.py      # clients outside the caseload, for C
 python3 tools/fetch-attribute-icons.py     # only when adding Fluent glyphs; needs network
 python3 tools/build-notification-fixtures.py  # notification center (run before build-refdata)
 python3 tools/build-residential-fixtures.py   # residents + beds at Maple Grove (run before build-refdata)
+python3 tools/build-due-date-fixtures.py      # Admin › Due Date Rules (run before build-refdata)
+python3 tools/build-service-fixtures.py       # Service Builder services, templates, instances (run before build-refdata)
+python3 tools/build-productivity-fixtures.py  # productivity config, positions, history (run before build-refdata)
 python3 tools/build-refdata.py             # fixtures -> assets/refdata.js
 python3 tools/build.py                     # -> index.html + AxiomEHR-Prototype.html
 python3 tools/serve.py                     # dev server, sends no-store
@@ -813,6 +816,9 @@ current rather than two.
 
 ## Age-based due date rules and stop conditions (2026-12-01)
 
+> **Superseded.** Most of this was replaced on 2026-12-03 and shipped in PR
+> #8; see *Due date rules: one screen, AND conditions*. Kept for the history.
+
 - The rule editor opens on one question, **What Drives This Rule?**: a
   client's relationship to programs and services, or a client's age,
   regardless of enrollment. Nothing else shows until it's answered.
@@ -827,6 +833,39 @@ current rather than two.
   (`sbDueFor`). It doesn't yet apply stop conditions to a client's due dates.
 - The storage key moved to `axiom-due-date-rules-v4`, which resets saved
   rule edits.
+
+## Shipped in PR #8 (merged 2026-12-03)
+
+[footholdtech/AxiomEHRUX#8](https://github.com/footholdtech/AxiomEHRUX/pull/8),
+Jira PD-485. Approved and merged into `main` on 2026-12-03 as merge commit
+`9beaf45`. GitHub Pages built from that commit, so the live site
+(https://footholdtech.github.io/AxiomEHRUX/) has all of it.
+
+The PR has two commits. The next three sections describe them in full.
+
+| Commit | What |
+| --- | --- |
+| `5ff1c69` | Due date rules on one screen, with AND conditions. |
+| `1b5b14d` | Staff productivity, and the pinned date moves to Thursday 09/24. |
+
+**New files:**
+- `src/57-productivity.jsx`
+- `tools/build-productivity-fixtures.py`
+- `fixtures/reference-data/productivity.json`
+- `PRODUCTIVITY-SPEC.md`
+
+**Specs updated:** `DUE-DATE-RULES-SPEC.md` and `SERVICE-BUILDER-SPEC.md`.
+
+**Storage:** saved due date rule edits reset, because the key is now
+`axiom-due-date-rules-v5`.
+
+**Not in it:**
+- The Home overflow fix. It was made in a separate session and was still
+  uncommitted in the working tree when #8 merged. See the note under
+  Productivity below.
+- Admin › Productivity Goals. It's planned in the spec, not built.
+- Evaluating due dates on the staff side. Age and role conditions aren't yet
+  applied to a client's due dates.
 
 ## Due date rules: one screen, AND conditions (2026-12-03)
 
@@ -887,7 +926,10 @@ See `PRODUCTIVITY-SPEC.md`.
   result.
 - **Known, not from this change:** Home overflows horizontally below about
   1040px of width, because the My Clients table doesn't shrink. `main` has
-  the same overflow.
+  the same overflow. A fix (`minmax(0, 1fr)` tracks and `min-width: 0` on
+  `.home-grid` items, in `styles/discharge.css`) was made in a separate
+  session and wasn't part of PR #8. Check whether it has shipped before
+  redoing it.
 
 ## The pinned date moved to Thursday (2026-12-03)
 
@@ -912,3 +954,226 @@ days.
 
 To move the date again, change those constants together and rerun every
 `tools/build-*.py`, then `build-refdata.py` and `build.py`.
+
+## Home order, a quieter chart, and two due date rule changes (2026-12-10)
+
+**Home.**
+- My Productivity moved down. Home now opens on My Clients, then Approvals
+  & Tasks with Critical Info, then My Productivity. Lisa's reasoning: the
+  caseload is what a clinician acts on; productivity is for reference.
+- The productivity chart is quieter:
+  - 132px tall instead of 200, with three to five gridlines;
+  - bars at most 20px wide instead of 44;
+  - expected marks are thin solid lines in the secondary text colour, no
+    longer heavy dashes;
+  - a week shows the workdays only, unless a weekend has time on it.
+
+  The colours didn't change, so the validation in `discharge.css` still
+  holds.
+
+**Due date rules** (see `DUE-DATE-RULES-SPEC.md`). Both changes come from
+customer feedback.
+- **Only chosen roles can change a start date.** When "Allow a client's
+  start date to be changed" is on, the admin picks the roles that may
+  (QA / Compliance Specialist by default, at least one). "Mark it not
+  needed" stays open to any staff member, so clinicians aren't stuck with a
+  reminder they can't clear.
+- **A start date can be another document's completion.** This is for a
+  customer's CalWORKs 3-Month Checklist, which falls between the 6-month
+  and annual checklists: "First due 3 months after the completion of
+  CalWORKs 6-Month Checklist or CalWORKs Annual Checklist". Each completion
+  starts it over and replaces a due date that's still open.
+
+**Seed data:**
+- DDR-016 to DDR-018: the three CalWORKs checklist rules;
+- three documents in Service Builder's library, and services SVC-033 to
+  SVC-035;
+- DDR-003 now names QA / Compliance Specialist and Clinical Director as
+  the roles that can change its start date;
+- Emily Nguyen completed her annual checklist 10 days late (07/01), so her
+  3-month checklist is due 10/01. Her chart's Services page says what it
+  was counted from.
+
+**Code:**
+- `crIsDoc`, `crDocsText` and `crAnchorShort` in `54-due-date-rules.jsx`;
+- `sbLastCompleted` in `56-services-staff.jsx`;
+- `sbDeadlineShort` in 55 uses `crAnchorShort`.
+
+**Storage:** the keys moved to `axiom-due-date-rules-v6` and
+`axiom-services-v2`, so saved rule and service edits reset and the new
+seeds show.
+
+**Not built:** the staff side still has no "change start date" action, so
+the role limit is admin configuration only.
+
+## Internal Notes is a page, not an overlay (2026-12-15)
+
+Built to AX2-10730 ("Add New Page for Internal Patient Notes"), so the
+prototype stays close to production. Agencies use notes as contact logs and
+audit trails, so a client can collect dozens of notes a week, and the
+overlay was too cramped for finding, reading or filtering them. Nothing
+outside internal notes changed.
+
+**Ways in:** every entry point opens `/chart/:id/internal-notes` (the
+"Internal Notes" chart tab):
+- the header button, renamed from Client Notes and keeping its badge;
+- the Client Summary panel's **View All** (opens the page at its top) and **Add
+  Internal Note** (opens Input, with focus in Importance);
+- the notification row action **Open Internal Notes**;
+- global search;
+- the left nav at **Clients › Client Management › Internal Notes**.
+
+With no client in context, `/module/internal-notes` shows the client
+picker.
+
+**The page:** the details are in CLIENT-HEADER-SPEC §2a.
+- **History table:** sorting, paging, search, the Importance and Topic
+  filters, and Show Deleted Notes.
+- **Bulk delete:** with 2 or more rows checked, it replaces the search and
+  filters.
+- **Row actions:** each row has a full-cell Select ▾ menu with Edit and
+  Delete.
+- **Input form:** Importance, Topic and Notes, with Save / Reset, or
+  Update / Cancel when editing.
+- **Delete is soft.** The UI always says "deleted", and Show Deleted Notes
+  brings deleted notes back.
+- **Topics:** "Other" is moved to the end of the list.
+
+**Seed data:** Emily Nguyen (CL-100236) now has 24 contact-log notes. Two
+are edited and two are deleted, so the page has enough rows to page,
+filter and sort (30 notes in all, 28 current). Every note carries
+`deleted`, `updated_at` and `updated_by_staff_id`.
+
+**Code:**
+- `src/39-internal-notes.jsx`: `InternalNotesPage`, `InNoteMenu`, and
+  `openInternalNotes(guard, client, section)`. When the client's chart is
+  already open, it switches tabs by firing an `axiom-chart-tab` event that
+  `ChartPage` listens for.
+- `editNote` and `noteStamp` in `16-records.jsx`; edits are held in
+  `SESSION.notePatch`.
+- Removed from `32-quickviews.jsx`: `ClientNotesOverlay` and
+  `AddInternalNoteOverlay`.
+
+**Unread dot (2026-12-16):** a note that counts toward the header badge (sent
+with Notify Care Team and not yet read by this user) shows the thread's red
+dot in the gap before its Topic, so users can find the note behind the badge.
+Screen readers hear "Unread:" before the topic. Rows stay aligned either way.
+The page still can't mark a note read (AX2-10744), so the dot clears from
+the Client Summary thread.
+
+**Kept as they were:**
+- the Client Summary thread, which still has Mark as Read;
+- the header unread badge;
+- Notify Care Team on the attribute card's note composer.
+
+**Not modelled:**
+- the Critical / read state on the page (AX2-10744);
+- Export / Print;
+- author-only edit;
+- Specific Security and other permissions.
+
+Notes added from the page don't notify the team, because the ticket's
+input has no Notify Care Team field.
+
+## Shorter client header, and Internal Notes opens at the top (2026-12-18)
+
+**Client header height.** The sticky header took more than half of a short
+viewport: 308px of 549 at 840px wide, where identity and actions stack. It
+is now tighter at every width.
+
+Spacing changes, all using existing `--sp-*` tokens:
+- breadcrumbs: 8px top and bottom, was 12;
+- `.cph-top` padding: 12 / 24 / 8, was the DS's 16 / 24 / 12;
+- name, pronouns and DOB stack gap: 4, was 7;
+- action-row gap: 8, was 12;
+- Clinical Info strip: 4px top and bottom, was 6.
+
+Narrow layout only (header narrower than 860px):
+- pronouns and DOB share one line;
+- collapsed, Expand Details sits at the end of the action row, and wraps
+  below only when the row is full;
+- the stack gap is 10, was 24.
+
+Expanded keeps the pills on their own row.
+
+| Viewport | Before | After |
+| --- | --- | --- |
+| 1440×900 | ~186 | 160 |
+| 1024×768 | 202 | 176 |
+| 840×549 | 308 | 204 |
+| 768×1024 | 308 | 204 |
+| 375×812 | 202 | 194 |
+
+These deviate from the DS frame's 16/12 padding and 7px gaps on purpose. If
+the DS adopts them, update the component.
+
+**Arriving on Internal Notes starts at the top.** The header button and
+View All used to scroll to the History section, which put it under the
+pinned header: people landed on the pager and the Input section with no
+heading in view. Every way in now opens the page at its top. Chart tabs
+don't change the route, so `inGoTo` resets the scroll itself.
+
+The one deliberate exception is Client Summary's **Add Internal Note**,
+which lands on the Input section with focus in Importance. Edit does the
+same. Both now scroll so the section heading sits just below the pinned
+header (`inScrollTo`), not underneath it.
+
+## Phone touch targets, no Tabs Set button, Due Date Rules name column (2026-12-18)
+
+- **Phone header touch targets.** The phone layout is measured against
+  WCAG 2.5.8's 24px minimum, the standard this codebase already cites.
+  - Chat With Chart was 67×26, a bare pass. It is now 32px tall, matching
+    the round action buttons.
+  - The Expand / Collapse toggle was 18px tall, which fails. It is now
+    24px; a negative margin keeps the DOB line from growing.
+  - The header height is unchanged at 194px.
+- **Tabs Set removed from the chart tab bar.** This gives the tabs more
+  room. Switching sets is in Preferences (avatar menu), and Edit /
+  Customize still makes a personal set. A blank "Add New Tabs Set" is gone
+  for staff; admins still create sets in Admin › Tab Sets. `TabSetMenu`
+  is deleted.
+- **Due Date Rules, Rule column.** Its fixed `min-width: 280px` is removed,
+  so it wraps and shares the table's width like the other columns.
+
+## Pinned table columns, column labels, condensing header (2026-12-18)
+
+**Pinned columns.** When a table scrolls sideways (small laptops and
+tablets), two columns stay put:
+- `table.pin-first` pins the first column left, when it is the person the
+  row is about. Used on the client roster and Home's mini tables whose
+  first column is Client, Staff or Associate Name (detected from the label
+  in `MiniTable`).
+- `table.pin-act` pins the actions column right. Used on Internal Notes,
+  Discharge history, Due Date Rules, the client roster, Documents,
+  Residential, Communications, Header and Tab Set lists, Attributes,
+  Service Builder (full tier only) and templates, and Home's Action
+  columns.
+
+A soft `shadow/lg` shows on a pinned column only while content is actually
+underneath it. `src/05-table-pins.jsx` is one app-wide observer that sets
+`.table-wrap.pin-l` / `.pin-r` from the scroll position, and the CSS is at
+the end of `discharge.css`. Pinned tables use separate borders, because
+collapsed borders leave the row line behind. Row hover, selected and
+"current" backgrounds carry into pinned cells through `--pin-bg`.
+
+Not pinned:
+- Residential, Internal Notes and Due Date Rules, because their first
+  column isn't a person (Room / Bed, a checkbox, a rule name);
+- quick-view tables inside the header;
+- tables in dialogs.
+
+**Column labels.** Every table column now has a visible header:
+- **Actions:** Due Date Rules and the other admin lists, the client
+  roster, Documents, Residential, version history, and Service Builder's
+  two tables (the label was screen-reader-only);
+- **Status:** the Due Date Rules schedule preview;
+- **Field:** Service Builder's before/after diffs.
+
+Internal Notes keeps "Action", per AX2-10730.
+
+**Condensing header:** see CLIENT-HEADER-SPEC, "Condensing on scroll".
+- Code: `cphSnap` / `cphFlip` and the condense effect in
+  `ClientPageHeader` (`30-chrome.jsx`); CSS under "Condensed client
+  header".
+- The fit check now measures with `offsetWidth`, so a glide in progress
+  can't skew it.

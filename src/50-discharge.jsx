@@ -256,7 +256,7 @@ function DischargePlan({ client, config, onOpenModule }) {
       {historyOpen && (
         <Panel title="Discharge Plan History">
           <div className="table-wrap">
-            <table className="data-table">
+            <table className="data-table pin-act">
               <thead><tr><th>Discharge Type</th><th>Discharge Date</th><th>Status</th><th>Create Info</th><th>Update Info</th><th>Action</th></tr></thead>
               <tbody>
                 {filed
@@ -932,6 +932,15 @@ function ChartPage({ id, module, config }) {
     window.addEventListener('axiom-chart-home', f);
     return () => window.removeEventListener('axiom-chart-home', f);
   }, []);
+  /* Open a tab of this chart from inside it (Client Summary's Internal Notes
+     buttons). Tabs don't rewrite the URL, so navigating to a URL that's
+     already current would do nothing; this switches the tab instead. */
+  const toTab = useRef(null);
+  useEffect(() => {
+    const f = e => toTab.current && toTab.current(e.detail);
+    window.addEventListener('axiom-chart-tab', f);
+    return () => window.removeEventListener('axiom-chart-tab', f);
+  }, []);
 
   if (!client) return (
     <div className="page"><h1 className="page-title">Chart not found</h1>
@@ -952,6 +961,7 @@ function ChartPage({ id, module, config }) {
   };
   /* The client crumb means "this chart's first tab". Already there, it
      reloads the page, through the guard like everything else. */
+  toTab.current = t => switchTab(t);
   toHome.current = () => (tab === home
     ? guard.request({ to: '/chart/' + id, client: id, onCommit: requestPageReload })
     : switchTab(home));
@@ -978,7 +988,7 @@ function ChartPage({ id, module, config }) {
           cards fill it too. Every other tab is a form or a table, held at
           1280px so lines and rows stay readable on a wide monitor. */}
       {/* The DS tabs set (4666:71569): the set's tabs scroll in one row;
-          More, Edit and Tabs Set sit at the right. See 53-tabsets.jsx. */}
+          More and Edit sit at the right. See 53-tabsets.jsx. */}
       <ChartTabBar className="chart-tabs" tabs={tabSet.tabs}
         extras={extras.indexOf(tab) === -1 && tabSet.tabs.indexOf(tab) === -1 ? extras.concat([tab]) : extras}
         active={tab} onSelect={switchTab} onCloseExtra={closeExtra} />
@@ -993,6 +1003,8 @@ function ChartPage({ id, module, config }) {
         ? <CoverSheetPage key={id} client={client} />
         : tab === 'Services'
         ? <ClientServicesPage key={id} client={client} onOpenTab={switchTab} />
+        : tab === 'Internal Notes'
+        ? <InternalNotesPage key={id} client={client} />
         : sbIsNoteDoc(tab) || getNoteCtx(id, tab)
         ? <NotePage key={id + tab} client={client} doc={tab} />
         /* Every other module: its records and a form to add one. */

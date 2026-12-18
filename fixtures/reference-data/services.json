@@ -335,6 +335,21 @@
         "name": "Quality of Life Questionnaire",
         "category": "Form",
         "default_rule_id": "DDR-002"
+      },
+      {
+        "name": "CalWORKs 3-Month Checklist",
+        "category": "Assessment",
+        "default_rule_id": "DDR-018"
+      },
+      {
+        "name": "CalWORKs 6-Month Checklist",
+        "category": "Assessment",
+        "default_rule_id": "DDR-016"
+      },
+      {
+        "name": "CalWORKs Annual Checklist",
+        "category": "Assessment",
+        "default_rule_id": "DDR-017"
       }
     ],
     "appointment_types": [
@@ -3637,6 +3652,156 @@
           }
         }
       ]
+    },
+    {
+      "service_id": "SVC-033",
+      "name": "CalWORKs 3-Month Checklist",
+      "started_from": null,
+      "status": "active",
+      "created": "2026-12-10",
+      "versions": [
+        {
+          "version": 1,
+          "effective": "2026-07-01",
+          "changed": "2026-12-10",
+          "changed_by": "ST-2010",
+          "note": "Created from scratch.",
+          "config": {
+            "description": "CalWORKs welfare-to-work checkpoint. Not billed.",
+            "roles": [
+              "Case Manager",
+              "Social Worker",
+              "Clinical Provider / Therapist"
+            ],
+            "programs": [
+              "PRG-GEN-THX",
+              "PRG-OUTP-01",
+              "PRG-COUNSEL"
+            ],
+            "sites": [],
+            "codes": [],
+            "payors": [],
+            "funding": [],
+            "dx_set": "DXS-BH",
+            "precedence": "DXP-EPISODE",
+            "sensitivity": "Standard",
+            "duration_min": null,
+            "steps": [
+              {
+                "step_id": "STP-112",
+                "kind": "Document",
+                "name": "CalWORKs 3-Month Checklist",
+                "required": true,
+                "rule_ids": [
+                  "DDR-018"
+                ],
+                "after": null
+              }
+            ],
+            "deadline_rule_id": null
+          }
+        }
+      ]
+    },
+    {
+      "service_id": "SVC-034",
+      "name": "CalWORKs 6-Month Checklist",
+      "started_from": null,
+      "status": "active",
+      "created": "2026-12-10",
+      "versions": [
+        {
+          "version": 1,
+          "effective": "2026-07-01",
+          "changed": "2026-12-10",
+          "changed_by": "ST-2010",
+          "note": "Created from scratch.",
+          "config": {
+            "description": "CalWORKs welfare-to-work checkpoint. Not billed.",
+            "roles": [
+              "Case Manager",
+              "Social Worker",
+              "Clinical Provider / Therapist"
+            ],
+            "programs": [
+              "PRG-GEN-THX",
+              "PRG-OUTP-01",
+              "PRG-COUNSEL"
+            ],
+            "sites": [],
+            "codes": [],
+            "payors": [],
+            "funding": [],
+            "dx_set": "DXS-BH",
+            "precedence": "DXP-EPISODE",
+            "sensitivity": "Standard",
+            "duration_min": null,
+            "steps": [
+              {
+                "step_id": "STP-113",
+                "kind": "Document",
+                "name": "CalWORKs 6-Month Checklist",
+                "required": true,
+                "rule_ids": [
+                  "DDR-016"
+                ],
+                "after": null
+              }
+            ],
+            "deadline_rule_id": null
+          }
+        }
+      ]
+    },
+    {
+      "service_id": "SVC-035",
+      "name": "CalWORKs Annual Checklist",
+      "started_from": null,
+      "status": "active",
+      "created": "2026-12-10",
+      "versions": [
+        {
+          "version": 1,
+          "effective": "2026-07-01",
+          "changed": "2026-12-10",
+          "changed_by": "ST-2010",
+          "note": "Created from scratch.",
+          "config": {
+            "description": "CalWORKs welfare-to-work checkpoint. Not billed.",
+            "roles": [
+              "Case Manager",
+              "Social Worker",
+              "Clinical Provider / Therapist"
+            ],
+            "programs": [
+              "PRG-GEN-THX",
+              "PRG-OUTP-01",
+              "PRG-COUNSEL"
+            ],
+            "sites": [],
+            "codes": [],
+            "payors": [],
+            "funding": [],
+            "dx_set": "DXS-BH",
+            "precedence": "DXP-EPISODE",
+            "sensitivity": "Standard",
+            "duration_min": null,
+            "steps": [
+              {
+                "step_id": "STP-114",
+                "kind": "Document",
+                "name": "CalWORKs Annual Checklist",
+                "required": true,
+                "rule_ids": [
+                  "DDR-017"
+                ],
+                "after": null
+              }
+            ],
+            "deadline_rule_id": null
+          }
+        }
+      ]
     }
   ],
   "staff_security": [
@@ -4009,6 +4174,40 @@
           "step_id": "STP-030",
           "status": "done",
           "done_on": "2026-06-25"
+        }
+      ]
+    },
+    {
+      "instance_id": "SI-009",
+      "client_id": "CL-100236",
+      "service_id": "SVC-035",
+      "version": 1,
+      "date_of_service": "2026-07-01",
+      "anchor_date": "2026-07-01",
+      "started_by": "ST-2003",
+      "status": "complete",
+      "steps": [
+        {
+          "step_id": "STP-114",
+          "status": "done",
+          "done_on": "2026-07-01"
+        }
+      ]
+    },
+    {
+      "instance_id": "SI-010",
+      "client_id": "CL-100236",
+      "service_id": "SVC-033",
+      "version": 1,
+      "date_of_service": "2026-09-24",
+      "anchor_date": "2026-09-24",
+      "started_by": "ST-2003",
+      "status": "open",
+      "steps": [
+        {
+          "step_id": "STP-112",
+          "status": "todo",
+          "done_on": null
         }
       ]
     }

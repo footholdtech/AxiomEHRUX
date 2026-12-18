@@ -342,8 +342,58 @@ for c in clients:
                       "notify_team": False, "body": m["body"].replace(cid, "this client"),
                       "read_by": ["ST-2003"] if m["read_status"] == "Read" else []})
         n += 1
+# Some agencies use internal notes as a contact log or audit trail, so a
+# client can have dozens a month. Emily Nguyen (CL-100236) gets a run of
+# them, enough to page through on the Internal Notes page (2026-12-15).
+# Plain notes only: no Notify Care Team, already read by the signed-in user,
+# so the header badge and the bell don't change. Two were edited and two
+# deleted (a soft delete; production shows them with Show Deleted Notes).
+CONTACT_LOG = [
+    ("Scheduling", "Left a voicemail confirming Tuesday's appointment.", "Low"),
+    ("Scheduling", "Called back; confirmed for Tuesday at 2:00.", "Low"),
+    ("Transportation", "Booked a ride for Tuesday. Pickup at 1:15.", "Low"),
+    ("Contact information", "Texted the appointment reminder, per her preference.", "Low"),
+    ("Care coordination", "Spoke with her primary care office about the lab order. They'll fax results.", "Medium"),
+    ("Lab results", "Lab results received by fax and sent to the prescriber.", "Medium"),
+    ("Pharmacy", "Pharmacy confirmed the refill is ready for pickup.", "Low"),
+    ("No-shows", "No answer at the 10:00 check-in call. Left a message.", "Low"),
+    ("No-shows", "Reached her at 3:30. She'd overslept; rescheduled for Friday.", "Low"),
+    ("Housing", "Housing navigator called. Viewing set for next Wednesday.", "Medium"),
+    ("Transportation", "Bus pass renewed for the month.", "Low"),
+    ("Referrals", "Referral to the dental clinic sent. Waiting on an appointment date.", "Low"),
+    ("Referrals", "Dental clinic called with an appointment on the 3rd.", "Low"),
+    ("Medical follow-up", "Asked about her blood pressure readings. She's tracking them at home.", "Medium"),
+    ("Therapy", "Asked to move group to the evening cohort. Passed to the group facilitator.", "Low"),
+    ("Scheduling", "Moved Friday's session to Monday at her request.", "Low"),
+    ("Contact information", "New mobile number verified by text. Chart updated.", "Medium"),
+    ("Care coordination", "Case conference scheduled with her care team for the 18th.", "Medium"),
+    ("Court / legal", "Probation officer requested an attendance letter. Sent after her consent was checked.", "High"),
+    ("Transportation", "Ride cancelled by the provider. Rebooked with another company.", "Low"),
+    ("Pharmacy", "Pharmacy says the new prescription needs a prior authorization.", "Medium"),
+    ("Scheduling", "Confirmed next week's appointments by text.", "Low"),
+    ("Other", "Left a bag of donated hygiene supplies for her at the front desk.", "Low"),
+    ("Housing", "Viewing went well. Application submitted.", "Medium"),
+]
+log_authors = ("ST-2003", "ST-2004", "ST-2006", "ST-2009", "ST-2005")
+for k, (topic, body, imp) in enumerate(CONTACT_LOG):
+    s = seed("CL-100236log" + str(k))
+    author = log_authors[s % len(log_authors)]
+    day = ago(20 + (len(CONTACT_LOG) - 1 - k) * 3 + s % 2)   # oldest first, all older than her original notes
+    edited = k in (4, 13)
+    gone = k in (7, 20)
+    notes.append({"note_id": "CN-%04d" % n, "client_id": "CL-100236", "author_staff_id": author,
+                  "timestamp": "%sT%02d:%02d:00" % (iso(day), 8 + s % 8, s % 60),
+                  "topic": topic, "importance": imp, "show_in_header": True, "notify_team": False,
+                  "body": body, "read_by": ["ST-2003"],
+                  "deleted": gone,
+                  "updated_at": "%sT%02d:%02d:00" % (iso(day + dt.timedelta(days=1)), 9 + s % 6, (s * 7) % 60) if edited or gone else None,
+                  "updated_by_staff_id": ("ST-2007" if gone else author) if edited or gone else None})
+    n += 1
+for x in notes:   # every note carries the same fields
+    x.setdefault("deleted", False); x.setdefault("updated_at", None); x.setdefault("updated_by_staff_id", None)
 write("client_notes.json", "Notes care-team staff leave each other about a client, with production's fields "
-      "(topic, importance, show_in_header) plus notify_team. read_by lists who has marked each one read.",
+      "(topic, importance, show_in_header) plus notify_team. read_by lists who has marked each one read. "
+      "deleted is production's soft delete; updated_at / updated_by_staff_id are its Update Info.",
       list(notes[0].keys()), notes)
 
 # ---- Service plans (the "golden thread") ----------------------------------

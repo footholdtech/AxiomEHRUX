@@ -232,7 +232,7 @@ const CLIENT_MODULE_NAMES = [
   'Detailed Columbia - Suicide Severity Rating Scale', 'Diagnosis', 'Discharge Plan',
   'Dynamic Progress Notes', 'Dynamic Service Plan', 'eMar', 'Encounter Entry', 'Engagement',
   'Enrollment History', 'Flow Sheet', 'GAD-7', 'Group Note', 'Health Information',
-  'Immunization', 'Informed Consent', 'Injection', 'Inpatient Note', 'Laboratory', 'LOCUS',
+  'Immunization', 'Informed Consent', 'Injection', 'Inpatient Note', 'Internal Notes', 'Laboratory', 'LOCUS',
   'MAT', 'Nurse Progress Note', 'Patient Assignment', 'Payor Assignment', 'PC-PTSD', 'PCL5',
   'PHQ', 'PRAPARE', 'Prescription', 'Problem List', 'Programs', 'Progress Note', 'Psych Note',
   'Psychiatric Evaluation', 'Psychosocial Assessment Note', 'Psychotherapy Progress Note',

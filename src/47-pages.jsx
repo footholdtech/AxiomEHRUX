@@ -483,8 +483,8 @@ function DocumentsPage() {
       <Panel title={'Documents (' + rows.length + ')'}>
         <div className="docs-search"><MiniSearch value={f.q} onChange={v => set('q', v)} placeholder="Search by document, client or author" /></div>
         <div className="table-wrap">
-          <table className="data-table">
-            <thead><tr><th>Date</th><th>Document</th><th>Client</th><th>Author</th><th>Status</th><th /></tr></thead>
+          <table className="data-table pin-act">
+            <thead><tr><th>Date</th><th>Document</th><th>Client</th><th>Author</th><th>Status</th><th>Actions</th></tr></thead>
             <tbody>
               {rows.map(d => (
                 <tr key={d.id}>

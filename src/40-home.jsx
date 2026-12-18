@@ -11,11 +11,14 @@
 
 /* Small shared table for the dashboard modules. The real DataTable is heavier
    than these summary lists need. */
+const PIN_FIRST_LABELS = ['Client', 'Staff', 'Associate Name', 'Name'];
 function MiniTable({ cols, rows, empty, dense }) {
   if (!rows.length) return <div className="ov-empty">{empty}</div>;
   return (
     <div className="table-wrap">
-      <table className={'data-table' + (dense ? ' compact' : '')}>
+      {/* A person in the first column stays pinned when the table scrolls
+          sideways; an Action column stays pinned on the right. */}
+      <table className={'data-table' + (dense ? ' compact' : '') + (PIN_FIRST_LABELS.indexOf(cols[0].label) !== -1 ? ' pin-first' : '') + (/^Actions?$/.test(cols[cols.length - 1].label) ? ' pin-act' : '')}>
         <thead><tr>{cols.map((c, i) => <th key={i} style={c.right ? { textAlign: 'right' } : null}>{c.label}</th>)}</tr></thead>
         <tbody>
           {rows.map((r, i) => (
@@ -337,8 +340,9 @@ function AnnouncementsModule() {
 /* ---- 9. Productivity ----------------------------------------------
    My Productivity (57-productivity.jsx). It replaced the artboard's
    "Productivity" module on 2026-12-03, which was a client list filtered by
-   Up to Date / Upcoming / Overdue and duplicated My Clients. It now sits
-   first, because it's the one module about the clinician's own work. */
+   Up to Date / Upcoming / Overdue and duplicated My Clients. It sat first
+   until 2026-12-10, then moved below the first row of work: the caseload
+   is what a clinician acts on, and productivity is for reference. */
 
 function Home() {
   const greeting = TODAY.getHours() < 12 ? 'Good morning' : 'Good afternoon';
@@ -364,10 +368,10 @@ function Home() {
       </div>
 
       <div className={'home-grid' + (three ? ' home-grid--three' : '')}>
-        <div className="home-span2"><ProductivityModule /></div>
         <div className="home-span2"><MyClientsModule /></div>
         <ApprovalsTasksModule />
         {wide(<CriticalInfoModule />)}
+        <div className="home-span2"><ProductivityModule /></div>
         <div className="home-span2"><MyTeamModule /></div>
         {wide(<MessengerModule />)}
         <UpcomingAppointmentsModule />
@@ -394,8 +398,8 @@ function AllClients({ crumbs }) {
       <Panel title="Client Roster">
         <div className="roster-search"><MiniSearch value={q} onChange={setQ} placeholder="Search by name, MRN or program" /></div>
         <div className="table-wrap">
-          <table className="data-table">
-            <thead><tr><th>Client</th><th>MRN</th><th>DOB</th><th>Program</th><th>Site</th><th>Status</th><th /></tr></thead>
+          <table className="data-table pin-first pin-act">
+            <thead><tr><th>Client</th><th>MRN</th><th>DOB</th><th>Program</th><th>Site</th><th>Status</th><th style={{ textAlign: 'right' }}>Actions</th></tr></thead>
             <tbody>
               {rows.map(c => {
                 const locked = needsAccessRequest(c.client_id);

@@ -13,7 +13,7 @@ const CLINICAL_FORMS = [
   'Diagnosis', 'Direct Messaging', 'Discharge Plan', 'Dynamic Form Builder', 'Dynamic Forms',
   'Dynamic Progress Notes', 'Dynamic Report', 'Dynamic Service Plan', 'eMar', 'Encounter Entry',
   'Engagement', 'Enrollment History', 'Flow Sheet', 'GAD-7', 'Group Note', 'Health Information',
-  'Immunization', 'Informed Consent', 'Injection', 'Inpatient Note', 'Laboratory', 'LOCUS', 'MAT',
+  'Immunization', 'Informed Consent', 'Injection', 'Inpatient Note', 'Internal Notes', 'Laboratory', 'LOCUS', 'MAT',
   'Nurse Progress Note', 'Patient Assignment', 'Payor Assignment', 'PC-PTSD', 'PCL5', 'PHQ',
   'PRAPARE', 'Prescription', 'Problem List', 'Programs', 'Progress Note', 'Psychiatric Evaluation',
   'Psychosocial Assessment Note', 'Psychotherapy Progress Note', 'Quality Management',
@@ -44,7 +44,9 @@ const NAV_SECTIONS = [
     key: 'clients', label: 'Clients', icon: 'clients',
     categories: [
       { label: 'Client Medical Area', items: ['Vitals', 'Allergy', 'Diagnosis', 'Problem List', 'Health Information', 'Immunization', 'Laboratory', 'Prescription', 'eMar', 'Injection', 'MAT', 'Flow Sheet'] },
-      { label: 'Client Management', items: ['Demographic', 'Enrollment History', 'Programs', 'Payor Assignment', 'Patient Assignment', 'Engagement', 'Closure'] },
+      /* Internal Notes is a client page of its own (AX2-10730), placed where
+         the navigation IA puts it. */
+      { label: 'Client Management', items: ['Internal Notes', 'Demographic', 'Enrollment History', 'Programs', 'Payor Assignment', 'Patient Assignment', 'Engagement', 'Closure'] },
     ],
     links: ['Client List', 'Prospective Client Management'],
   },
@@ -1022,6 +1024,58 @@ function PillPager({ views, active, onSelect, maxRows = 2 }) {
 
 /* `preset` overrides the resolved one — that is how the Admin configuration
    page previews a draft with the real component instead of a mock of it. */
+/* ---- Condensing header: thresholds and the glide ---------------------
+   Condense once the page has scrolled a deliberate amount; grow back only
+   at the very top. The gap between the two keeps it from flickering, and a
+   page too short to scroll well past the header's own height never
+   condenses, so shrinking can't pull the page back to the top. */
+const CPH_CONDENSE_AT = 80, CPH_GROW_AT = 12, CPH_MIN_ROOM = 240;
+/* Slower than --dur (220ms): "quietly", not snappy. Eased with --ease. */
+const CPH_FLIP_MS = 560;
+const CPH_FLIP_SEL = '.cph-identity > .avatar, .cph-name, .cph-nameline > .cph-status, .cph-attrind, .cph-pronouns, .cph-dob, .cph-actions > *, .cph-navrow > *';
+/* Text scales by font size, so a label never stretches; boxes by their own
+   width and height. */
+const CPH_TEXT_SEL = '.cph-name, .cph-pronouns, .cph-dob, .cph-status, .cph-toggle, .cph-chat';
+/* Where every moving piece is now, as drawn — mid-glide included. */
+function cphSnap(root) {
+  const top = root.querySelector('.cph-top');
+  const items = new Map();
+  root.querySelectorAll(CPH_FLIP_SEL).forEach(el => {
+    if (el.closest('.cph-mirror')) return;
+    const cs = getComputedStyle(el);
+    const m = cs.transform && cs.transform !== 'none' ? new DOMMatrixReadOnly(cs.transform).a : 1;
+    items.set(el, { r: el.getBoundingClientRect(), fs: (parseFloat(cs.fontSize) || 0) * m });
+  });
+  return { h: top.getBoundingClientRect().height + (parseFloat(getComputedStyle(top).marginBottom) || 0), items };
+}
+/* FLIP: the new layout is already in place; start each piece where it was
+   and let it travel home. The header's extra height is a bottom margin that
+   eases to zero, so everything below the header moves with it. */
+function cphFlip(root, first) {
+  if (root.getAnimations) root.getAnimations({ subtree: true }).forEach(a => { if (a.id === 'cph-flip') a.cancel(); });
+  let reduce = false; try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+  if (reduce || !root.animate) return;
+  const opts = { id: 'cph-flip', duration: CPH_FLIP_MS,
+    easing: getComputedStyle(document.documentElement).getPropertyValue('--ease').trim() || 'ease-out' };
+  const top = root.querySelector('.cph-top');
+  const d = first.h - top.getBoundingClientRect().height;
+  if (Math.abs(d) > 0.5) top.animate([{ marginBottom: d + 'px' }, { marginBottom: '0px' }], opts);
+  first.items.forEach((f, el) => {
+    if (!el.isConnected) return;
+    const l = el.getBoundingClientRect();
+    if (!l.width || !l.height) return;
+    let sx, sy;
+    if (el.matches(CPH_TEXT_SEL)) { sx = sy = f.fs / (parseFloat(getComputedStyle(el).fontSize) || f.fs || 1); }
+    else { sx = f.r.width / l.width; sy = f.r.height / l.height; }
+    const dx = f.r.left - l.left, dy = f.r.top - l.top;
+    if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5 && Math.abs(sx - 1) < 0.01 && Math.abs(sy - 1) < 0.01) return;
+    el.animate([
+      { transformOrigin: '0 0', transform: 'translate(' + dx + 'px, ' + dy + 'px) scale(' + sx + ', ' + sy + ')' },
+      { transformOrigin: '0 0', transform: 'none' },
+    ], opts);
+  });
+}
+
 function ClientPageHeader({ client, preset, preview }) {
   const ui = useUIConfig();
   const header = preset || (ui && ui.header) || SEED_CONFIG.presets[0];
@@ -1076,7 +1130,11 @@ function ClientPageHeader({ client, preset, preview }) {
   const topRef = useRef(null), actionsRef = useRef(null), mirrorRef = useRef(null);
   const [fit, setFit] = useState({ below: false, actionsW: 0 });
   const wide = !compact && !narrow;
+  /* Set when this commit's fit check asks for another render, so the
+     condense animation below waits for the layout to settle. */
+  const fitChanged = useRef(false);
   React.useLayoutEffect(() => {
+    fitChanged.current = false;
     let next = { below: false, actionsW: 0 };
     if (wide && topRef.current && actionsRef.current) {
       const top = topRef.current, cs = getComputedStyle(top);
@@ -1086,19 +1144,61 @@ function ClientPageHeader({ client, preset, preview }) {
          attributes move back up. */
       const kids = [...actionsRef.current.children];
       const ag = parseFloat(getComputedStyle(actionsRef.current).columnGap) || 0;
-      const actionsW = Math.ceil(kids.reduce((s, k) => s + k.getBoundingClientRect().width, 0) + ag * Math.max(0, kids.length - 1));
+      const actionsW = Math.ceil(kids.reduce((s, k) => s + k.offsetWidth, 0) + ag * Math.max(0, kids.length - 1));
       const idEl = top.querySelector('.cph-identity');
-      const lead = idEl.firstElementChild.getBoundingClientRect().width + (parseFloat(getComputedStyle(idEl).columnGap) || 0);
-      const lineW = mirrorRef.current ? Math.ceil(mirrorRef.current.getBoundingClientRect().width) : 0;
+      const lead = idEl.firstElementChild.offsetWidth + (parseFloat(getComputedStyle(idEl).columnGap) || 0);
+      const lineW = mirrorRef.current ? mirrorRef.current.offsetWidth : 0;
       next = { below: !!(attrInd && shown.length) && lead + lineW > inner - actionsW, actionsW };
     }
-    if (next.below !== fit.below || next.actionsW !== fit.actionsW) setFit(next);
+    if (next.below !== fit.below || next.actionsW !== fit.actionsW) { fitChanged.current = true; setFit(next); }
+  });
+
+  /* Condense on scroll (2026-12-18). On tablet and desktop, scrolling down
+     into the page means the person is working below the header, so it
+     quietly takes the phone header's sizes: smaller avatar, name and
+     buttons; pronouns and DOB on one line; Expand Details beside the
+     actions. Nothing is hidden. Back at the top of the page it grows to
+     the breakpoint's own sizes. Each element glides from where it was to
+     where it lands (cphFlip), and the header's height eases with it so the
+     page below follows rather than jumps.
+     This is not the old scroll-to-collapse, which was removed because it
+     hid the details row while people read: expanded stays expanded. */
+  const [condensed, setCondensed] = useState(false);
+  const condRef = useRef(false), flipFirst = useRef(null);
+  const canCondense = !compact && !preview;
+  useEffect(() => {
+    const go = next => {
+      if (next === condRef.current) return;
+      const root = topRef.current && topRef.current.parentElement;
+      flipFirst.current = root && canCondense ? cphSnap(root) : null;
+      condRef.current = next;
+      setCondensed(next);
+    };
+    if (!canCondense) { go(false); return; }
+    let raf = 0;
+    const check = () => {
+      raf = 0;
+      const y = window.scrollY;
+      if (condRef.current) { if (y < CPH_GROW_AT) go(false); }
+      else if (y > CPH_CONDENSE_AT && document.documentElement.scrollHeight - window.innerHeight > CPH_MIN_ROOM) go(true);
+    };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(check); };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    check();
+    return () => { window.removeEventListener('scroll', onScroll); cancelAnimationFrame(raf); };
+  }, [canCondense]);
+  /* After the fit check (declared above, so it runs first) has settled. */
+  React.useLayoutEffect(() => {
+    if (!flipFirst.current || fitChanged.current || !topRef.current) return;
+    const first = flipFirst.current; flipFirst.current = null;
+    cphFlip(topRef.current.parentElement, first);
   });
 
   /* Expanded/collapsed is the clinician's choice and nothing else changes it.
      Scrolling used to fold the header automatically; it was removed because
      the header moving on its own while you read is more disruptive than the
-     height it saves. The header still pins under the top bar. */
+     height it saves. The header still pins under the top bar, and condenses
+     (smaller, nothing hidden) while the page is scrolled — see above. */
 
   const clinicalInfo = [
     { label: 'Weight', value: v ? v.weight_lbs + ' Lbs' : '—' },
@@ -1124,7 +1224,7 @@ function ClientPageHeader({ client, preset, preview }) {
   );
 
   return (
-    <section ref={cphRef} className={'cph' + (expanded ? ' cph--expanded' : '') + (narrow ? ' cph--narrow' : '') + (compact ? ' cph--compact' : '')} data-node-id="8139:96518"
+    <section ref={cphRef} className={'cph' + (expanded ? ' cph--expanded' : '') + (narrow ? ' cph--narrow' : '') + (compact ? ' cph--compact' : '') + (condensed && canCondense ? ' cph--condensed' : '')} data-node-id="8139:96518"
       aria-label={'Client header — ' + client.displayName}>
       {compact && header.showActions && <ChatWithChartButton compact preview={preview} />}
       <div className="cph-top" ref={topRef}>
@@ -1430,7 +1530,7 @@ function PreferencesFlyout({ open, onClose }) {
     || draft.tabSet !== (prefs.tabSet || 'auto');
 
   /* Tab sets work like headers: my role's set unless I pick another — an
-     active agency set, or one I made myself from the Tabs Set menu in a
+     active agency set, or one I made myself with Edit in a
      chart. Ids, not names, because my own set can share a name with an
      agency one. */
   const { roleTabSet, agencyTabSets, myTabSets } = ui;
@@ -1491,8 +1591,8 @@ function PreferencesFlyout({ open, onClose }) {
           <Dropdown id="pref-tabset-select" value={tabValue} options={tabOptions} display={(tabOptions.find(o => o.value === tabValue) || tabOptions[0]).label}
             onChange={v => patch({ tabSet: v })} />
           <div className="pref-note pref-note--tight">
-            The tabs every chart shows, and the one it opens on. You can also switch sets, or make your
-            own, from Tabs Set in any chart.
+            The tabs every chart shows, and the one it opens on. To make your own, use Edit (the pencil)
+            beside the tabs in any chart.
           </div>
 
           <div className="pref-label">Theme</div>

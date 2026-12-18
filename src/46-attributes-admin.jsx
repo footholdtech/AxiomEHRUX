@@ -297,9 +297,9 @@ function ClientAttributesPage() {
           </div>
         </div>
         <div className="table-wrap">
-          <table className="data-table cam-table">
+          <table className="data-table cam-table pin-act">
             <thead>
-              <tr><th>Attribute</th><th>Category</th><th className="cam-c">Custom</th><th className="cam-c">End Date on Removal</th><th className="cam-c">On Charts</th><th>Status</th><th /></tr>
+              <tr><th>Attribute</th><th>Category</th><th className="cam-c">Custom</th><th className="cam-c">End Date on Removal</th><th className="cam-c">On Charts</th><th>Status</th><th>Actions</th></tr>
             </thead>
             <tbody>
               {rows.map(a => (

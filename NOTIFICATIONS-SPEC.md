@@ -17,7 +17,7 @@ Three groups. The UI never calls them "tiers"; users see the group names.
 | **Approvals & Tasks** | Assigned to me and waiting on me: signatures, co-signs, approvals, orders, lab results to review, admission appointment requests, shift swaps, direct messages, referral responses, my own incomplete notes | **Always**, read or not | Only when actioned: signed, approved, returned, delegated, declined, replied or marked done. Org-locked items can't be dismissed. |
 | **Client Alerts — urgent** | Hospitalization, ED visit, incarceration, crisis-line call, urgent appointment request | **Until marked read** | Stays open with a follow-up window until a follow-up **note is signed** (Start Note). Can't be dismissed. |
 | **Client Alerts — due & updates** | Assessments due or expired (CANS, PHQ-9), consents needed or expiring, plan reviews, note gaps, unrecorded outcomes, new assignments | No: theme **dot** when unread | Mark as read (page only), open, or dismiss. |
-| **Client Alerts — care-team notes** | **One row per note** sent with **Notify Care Team**, about my clients (last 14 days), highest priority first. Notes without it stay on the chart only. | **Yes, until marked read**, the read receipt (red dot) | Read state is the note's own, shared with the Client Notes thread and the client header badge, which also count only notes sent to the team. |
+| **Client Alerts — care-team notes** | **One row per note** sent with **Notify Care Team**, about my clients (last 14 days), highest priority first. Notes without it stay on the chart only. | **Yes, until marked read**, the read receipt (red dot) | Read state is the note's own, shared with the Internal Notes thread and the client header badge, which also count only notes sent to the team. |
 | **General & System** | Reports ready or failed, announcements, maintenance, own credential reminders | **Never**: theme **dot** when unread | Mark as read or unread, dismiss, or bulk dismiss. |
 
 ### Signal rules
@@ -58,7 +58,7 @@ Nothing a user can reach today is lost. Each production location maps to a group
 | › Messaging | Approvals & Tasks (direct messages to me) |
 | › Pending Patient Requests | Approvals & Tasks (routine), or urgent Client Alert (urgent request) |
 | › Client Alerts | Client Alerts (urgent or due, by kind) |
-| › Patient Notes | Client Alerts › Care-team notes — one row per note, opening the Client Notes thread in place |
+| › Patient Notes | Client Alerts › Care-team notes — one row per note, opening the client's Internal Notes page |
 | Critical Info › Overdue · Upcoming · Additional · Follow Up Items | Client Alerts — due & updates |
 | Critical Info › Incomplete | Approvals & Tasks ("Finish your progress note") |
 | System Notifications › Reports · Announcements | General & System |
@@ -129,7 +129,7 @@ Tags, shown only when they change the next step:
 | Urgent alert | **Start Note ▾**: combo dropdown; the user must pick a note type before anything starts. Then **Continue Note**. Signing the note closes the alert. | Open chart · Delegate · Dismiss *(locked)* |
 | Documentation gap | **Start Note ▾**, same as urgent | Open chart · Dismiss |
 | Due & updates | Open / Open Chart | Open chart · Dismiss |
-| Care-team note | Open Note (the Client Notes thread, in place; doesn't mark read). The row title is the note's **topic**, with a priority tag. | Open chart · Dismiss |
+| Care-team note | Open Internal Notes (the client's Internal Notes page, AX2-10730; doesn't mark read). The row title is the note's **topic**, with a priority tag. | Open chart · Dismiss |
 | Report | View Report / Try Again | Dismiss |
 
 Locked items show **Dismiss** disabled with the reason: "Required by your organization — complete, return or delegate it."

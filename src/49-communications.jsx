@@ -141,8 +141,8 @@ function CommunicationsPage() {
       </div></div>
       <Panel title="Communication Settings">
         <div className="table-wrap">
-          <table className="data-table">
-            <thead><tr><th>Area</th><th>What It Controls</th><th>Currently</th><th /></tr></thead>
+          <table className="data-table pin-act">
+            <thead><tr><th>Area</th><th>What It Controls</th><th>Currently</th><th>Actions</th></tr></thead>
             <tbody>
               {COMMS_AREAS.map(a => (
                 <tr key={a.key}>

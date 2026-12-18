@@ -2,9 +2,11 @@
    Three pieces, one model (see TAB_PAGES and SEED_TAB_SETS in 15-uiconfig.jsx):
 
      IN THE CHART  ChartTabBar — the DS "tabs set" component (RDS 4666:71569):
-                   contained tabs, then More, Edit and Tabs Set at the right.
-     STAFF         Preferences picks a set (30-chrome.jsx), and the Tabs Set
-                   menu here switches sets or makes a personal one.
+                   contained tabs, then More and Edit at the right. (The DS
+                   also has a Tabs Set switcher there; removed 2026-12-18 to
+                   give the tabs room.)
+     STAFF         Preferences picks a set (30-chrome.jsx); Edit in the chart
+                   customizes the current set into a personal one.
      ADMIN         TabSetListPage / TabSetEditPage, the same shape as the
                    client-header pages, but simpler: a name, roles, and an
                    ordered list of pages.
@@ -140,8 +142,11 @@ function ChartTabBar({ tabs, extras = [], active, onSelect, onCloseExtra, previe
         <TabMoreMenu tabs={tabs} active={active} onSelect={onSelect} preview={preview} />
         {!preview && (
           <React.Fragment>
+            {/* The Tabs Set switcher used to sit here too. Removed 2026-12-18
+                to give the tabs more room: switching sets lives in
+                Preferences (avatar menu), and Edit still customizes the
+                current set into one of your own. */}
             <TabSetEditButton onEdit={setEditor} />
-            <TabSetMenu onNew={() => setEditor({ mode: 'new' })} />
           </React.Fragment>
         )}
       </div>
@@ -228,64 +233,6 @@ function TabSetEditButton({ onEdit }) {
         <Icon name="edit" size={16} />
       </button>
     </Tooltip>
-  );
-}
-
-/* ---- Tabs Set (switcher) ------------------------------------------ */
-function TabSetMenu({ onNew }) {
-  const ui = useUIConfig();
-  const [open, setOpen] = useState(false);
-  const [q, setQ] = useState('');
-  const ref = useRef(null), menuRef = useRef(null), searchRef = useRef(null);
-  const close = () => { setOpen(false); setQ(''); };
-  useOutside([ref, menuRef], close);
-  useMenuFocus(open, searchRef);
-
-  const s = q.trim().toLowerCase();
-  const hit = set => !s || set.name.toLowerCase().indexOf(s) !== -1 || set.tabs.some(t => t.toLowerCase().indexOf(s) !== -1);
-  const agency = ui.agencyTabSets.filter(hit);
-  const mine = ui.myTabSets.filter(hit);
-  const pick = set => {
-    close();
-    if (set.id === ui.tabSet.id) return;
-    ui.chooseTabSet(set.id);
-  };
-  const Opt = ({ set }) => {
-    const on = set.id === ui.tabSet.id;
-    return (
-      <button type="button" role="menuitemradio" aria-checked={on} className={'tset-mi tset-mi--rich' + (on ? ' is-current' : '')} onClick={() => pick(set)}>
-        <span className="tset-mi-main">
-          <span className="tset-mi-label">{set.name}{set.id === ui.roleTabSet.id && <span className="tset-mi-tag">Your role’s set</span>}</span>
-          <span className="tset-mi-sub">{set.tabs.join(', ')}</span>
-        </span>
-        {on && <Icon name="check" size={14} />}
-      </button>
-    );
-  };
-
-  return (
-    <div className="tset-anchor" ref={ref}>
-      <Button variant="secondary" className={'tset-btn' + (open ? ' is-open' : '')} onClick={() => (open ? close() : setOpen(true))}>
-        <span>Tabs Set</span><Icon name="chevronDown" size={16} />
-      </Button>
-      {open && (
-        <FloatMenu anchorRef={ref} menuRef={menuRef} className="tset-menu" role="menu" minWidth={340} maxHeight={460} align="right" onClose={close}>
-          <MenuSearch value={q} onChange={setQ} placeholder="Search tab sets" inputRef={searchRef} />
-          <div className="tset-menu-list">
-            {!!agency.length && <div className="tset-mh">Agency tab sets</div>}
-            {agency.map(set => <Opt key={set.id} set={set} />)}
-            {!!mine.length && <div className="tset-mh">My tab sets</div>}
-            {mine.map(set => <Opt key={set.id} set={set} />)}
-            {!agency.length && !mine.length && <div className="msd-empty">No results found</div>}
-          </div>
-          <div className="tset-menu-foot">
-            <button type="button" className="tset-mi tset-mi--add" onClick={() => { close(); onNew(); }}>
-              <Icon name="plus" size={16} /><span>Add New Tabs Set</span>
-            </button>
-          </div>
-        </FloatMenu>
-      )}
-    </div>
   );
 }
 
@@ -462,8 +409,8 @@ function TabSetListPage() {
 
       <Panel title={'Saved Tab Sets (' + sets.length + ')'}>
         <div className="table-wrap">
-          <table className="data-table chc-list-table">
-            <thead><tr><th>Tab Set</th><th>Tabs</th><th>Roles</th><th>Status</th><th>Users, last 30 days</th><th /></tr></thead>
+          <table className="data-table chc-list-table pin-act">
+            <thead><tr><th>Tab Set</th><th>Tabs</th><th>Roles</th><th>Status</th><th>Users, last 30 days</th><th>Actions</th></tr></thead>
             <tbody>
               {sets.map(s => {
                 const shown = s.roles.slice(0, 3), more = s.roles.length - shown.length;

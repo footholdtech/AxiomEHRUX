@@ -78,7 +78,7 @@ rail checklist, is the one built here, with the changes below.
 
 - **Breadcrumb:** Residential › [Check] Worklist › Client name.
 - **The client header**, whichever preset the person uses, pinned under the
-  top bar. All header rules apply: Client Notes, quick actions and Chat With
+  top bar. All header rules apply: Internal Notes, quick actions and Chat With
   Chart all belong to this client.
 - **The form**, in a panel titled "[Check] for [full name]", with the status
   badge on the right.

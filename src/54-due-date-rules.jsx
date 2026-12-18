@@ -28,6 +28,18 @@
    "Standard Insurance Age Out" builds a due date before a birthday, and
    staff start the paperwork from it (often a discharge).
 
+   COUNTED FROM ANOTHER DOCUMENT (2026-12-10). A customer's CalWORKs
+   3-Month Checklist falls between the 6-month and annual checkpoints: 3
+   months after either of those is completed. So a start date can be "the
+   completion of" one or more documents from Service Builder's library.
+   Each completion starts the rule over for that client, and replaces a
+   due date that's still open. A fixed "9 months after enrollment, then
+   every 6 months" gets close, but drifts as soon as a checkpoint is late.
+
+   WHO CAN CHANGE THE START DATE (2026-12-10). Customers don't want any
+   staff member moving a due date. Allowing it now names the roles that
+   may (QA / Compliance Specialist by default); nobody else can.
+
    The builder reads as a sentence ("First due 6 months after the IBHIS
    enrollment start date, then every 6 months …"), with a plain-language
    summary and a worked schedule beside it.
@@ -55,6 +67,9 @@ const CR_ANCHORS = [
   { key: 'client-enroll', label: 'Client enrollment start date', short: 'client enrollment start' },
   { key: 'program-enroll', label: 'Program enrollment start date', short: 'program enrollment start' },
   { key: 'discharge', label: 'Client discharge date', short: 'discharge' },
+  /* Counted from when another document is completed, for example 3 months
+     after the 6-month or annual checklist. */
+  { key: 'document', label: 'Another document is completed', filter: 'Completion of a document', short: 'document completion' },
   /* Counted from a birthday, before or after it. */
   { key: 'age', label: 'Client turns an age', filter: 'Client’s birthday', short: 'age' },
 ];
@@ -73,6 +88,10 @@ const CR_BASIS = [
 
 const CR_WHEN = [{ value: 'before', label: 'before' }, { value: 'after', label: 'after' }];
 const crIsAge = r => r.anchor === 'age';
+const crIsDoc = r => r.anchor === 'document';
+/* Who may change a start date when a rule allows it, unless the admin
+   picks otherwise. */
+const CR_OVERRIDE_DEFAULT = ['QA / Compliance Specialist'];
 /* The conditions "And…" can add, each once. */
 const CR_CONDITIONS = [
   { key: 'ages', label: 'Their age', sub: 'Only clients within an age range' },
@@ -94,6 +113,11 @@ function crNormalise(r) {
   const anchor = (r.based_on || r.basedOn) === 'age' ? 'age' : CR_ANCHOR[r.anchor] ? r.anchor : 'program-enroll';
   const ages = r.ages || r.age_range;
   const roles = r.roles || r.staff_roles;
+  /* Documents are named the way Service Builder names them. Read lazily:
+     the library (SB_DOCS) is declared in 55. */
+  const docNames = typeof SB_DOCS !== 'undefined' ? SB_DOCS.map(d => d.name) : null;
+  const docs = (r.docs || r.trigger_documents || []).filter(n => !docNames || docNames.indexOf(n) !== -1);
+  const overrideRoles = (r.overrideRoles || r.start_override_roles || CR_OVERRIDE_DEFAULT).filter(x => STAFF_ROLE_NAMES.indexOf(x) !== -1);
   return {
     id: r.rule_id || r.id || 'DDR-' + Date.now().toString(36).toUpperCase(),
     name: r.name || '',
@@ -103,6 +127,8 @@ function crNormalise(r) {
     /* The birthday, for a rule counted from one. */
     age: r.age == null ? 18 : Math.min(120, crInt(r.age, 1)),
     when: anchor === 'age' && r.when === 'before' ? 'before' : 'after',
+    /* The documents whose completion starts it, for a rule counted from one. */
+    docs,
     repeat: r.repeat ? span(r.repeat, 1, CR_UNITS, { n: 12, unit: 'months' }) : null,
     basis: r.basis === 'completed' ? 'completed' : 'schedule',
     warn: span(r.warn, 0, CR_WARN_UNITS, { n: 30, unit: 'days' }),
@@ -117,12 +143,14 @@ function crNormalise(r) {
     roles: roles ? roles.filter(x => STAFF_ROLE_NAMES.indexOf(x) !== -1) : null,
     allowCancel: !!(r.allow_cancel || r.allowCancel),
     allowStartOverride: !!(r.allow_start_override || r.allowStartOverride),
+    /* The only roles that may change it, when it's allowed. */
+    overrideRoles,
     updated: r.updated || isoOf(TODAY),
     updatedBy: r.updated_by_staff_id || r.updatedBy || ME.id,
   };
 }
 
-const CR_KEY = 'axiom-due-date-rules-v5';
+const CR_KEY = 'axiom-due-date-rules-v6';
 const crLoad = () => {
   try { const s = JSON.parse(localStorage.getItem(CR_KEY)); if (Array.isArray(s) && s.length) return s.map(crNormalise); } catch (e) {}
   return (CR_DATA.rules || []).map(crNormalise);
@@ -191,7 +219,12 @@ function crStopsWhen(r) {
   xs.push('their record becomes inactive');
   return xs;
 }
-const crAnchorText = r => CR_ANCHOR[r.anchor].label.toLowerCase().replace('ibhis', 'IBHIS');
+/* "CalWORKs 6-Month Checklist or CalWORKs Annual Checklist" */
+const crDocsText = r => crOr(r.docs || []) || 'a document';
+const crAnchorText = r => (crIsDoc(r) ? 'completion of ' + crDocsText(r) : CR_ANCHOR[r.anchor].label.toLowerCase().replace('ibhis', 'IBHIS'));
+/* Short, for names and table cells: "CalWORKs 6-Month Checklist and 1 more". */
+const crDocsShort = r => (!r.docs || !r.docs.length ? 'a document' : r.docs.length === 1 ? r.docs[0] : r.docs[0] + ' and ' + (r.docs.length - 1) + ' more');
+const crAnchorShort = r => (crIsDoc(r) ? crDocsShort(r) : CR_ANCHOR[r.anchor].short);
 /* When the first one is due, as a phrase: "30 days after the program
    enrollment start date", "60 days before the client turns 26", "on the
    client’s 18th birthday". */
@@ -204,9 +237,9 @@ function crCadence(r) {
   const first = crIsAge(r)
     ? (r.first.n === 0 ? 'On their ' + crOrd(r.age) + ' birthday' : crSpan(r.first) + ' ' + r.when + ' turning ' + r.age)
     : (r.first.n === 0 ? 'On the start date' : crSpan(r.first) + ' after');
-  return r.repeat ? first + ', then every ' + crSpan(r.repeat) : first + ', once';
+  return r.repeat ? first + ', then every ' + crSpan(r.repeat) : first + (crIsDoc(r) ? ', each time' : ', once');
 }
-const crStartsFrom = r => (crIsAge(r) ? 'Client turns ' + r.age : CR_ANCHOR[r.anchor].label);
+const crStartsFrom = r => (crIsAge(r) ? 'Client turns ' + r.age : crIsDoc(r) ? 'Completion of ' + crDocsText(r) : CR_ANCHOR[r.anchor].label);
 
 /* The generated name is short and approachable — cadence and start date
    only, as an admin would say it ("Annual from program enrollment",
@@ -220,25 +253,31 @@ function crGeneratedName(r) {
     if (!r.repeat) return 'One-time, ' + (r.first.n === 0 ? 'on ' + crOrd(r.age) + ' birthday' : crSpan(r.first) + ' ' + r.when + ' turning ' + r.age);
     return (CR_CADENCE_WORD[r.repeat.n + ' ' + r.repeat.unit] || 'Every ' + crSpan(r.repeat)) + ' from age ' + r.age;
   }
-  const a = CR_ANCHOR[r.anchor].short.replace(/ start$/, '');
+  const a = crAnchorShort(r).replace(/ start$/, '');
+  if (crIsDoc(r) && !r.repeat) return (r.first.n === 0 ? 'On completing ' + a : crSpan(r.first) + ' after ' + a);
   if (!r.repeat) return 'One-time, ' + (r.first.n === 0 ? 'at ' + a : crSpan(r.first) + ' after ' + a);
   const word = CR_CADENCE_WORD[r.repeat.n + ' ' + r.repeat.unit] || 'Every ' + crSpan(r.repeat);
   return word + ' from ' + a;
 }
 const crName = r => (r.name || '').trim() || crGeneratedName(r);
 
+/* What a start date override changes, for the toggle and How It Reads. */
+const crOverrideVerb = r => (crIsAge(r) ? 'correct a client’s date of birth for it' : crIsDoc(r) ? 'change the completion date it counts from' : 'change a client’s start date');
+
 /* The plain-language reading shown beside the builder. */
 function CrSentence({ rule }) {
   const ages = rule.ages && (rule.ages.min != null || rule.ages.max != null) ? rule.ages : null;
   const roles = rule.roles && rule.roles.length ? rule.roles : null;
   const restarts = rule.anchor === 'assignment' || rule.anchor === 'reassignment';
+  const doc = crIsDoc(rule);
+  const override = rule.allowStartOverride && rule.overrideRoles.length;
   return (
     <div className="cr-sentence">
       <p>
         Due <b>{crFirstPhrase(rule)}</b>
         {rule.repeat
           ? <React.Fragment>, then <b>every {crSpan(rule.repeat)}</b>, counted from {rule.basis === 'completed' ? 'the date it was last completed' : 'the previous due date'}.</React.Fragment>
-          : <React.Fragment>, <b>once</b>.</React.Fragment>}
+          : <React.Fragment>, <b>{doc ? 'once per completion' : 'once'}</b>.</React.Fragment>}
       </p>
       <p>{rule.warn.n
         ? <React.Fragment>Staff are warned <b>{crSpan(rule.warn)}</b> before {rule.repeat ? 'each' : 'the'} due date.</React.Fragment>
@@ -249,8 +288,12 @@ function CrSentence({ rule }) {
         {roles && <React.Fragment>, assigned to <b>{crRolesText(roles)}</b></React.Fragment>}.
       </p>
       <p>It stops for a client when {crOr(crStopsWhen(rule))}.{restarts && ' A new assignment starts it over.'}</p>
-      {(rule.allowCancel || rule.allowStartOverride) && (
-        <p>Staff {rule.allowCancel && 'can mark it not needed for a client'}{rule.allowCancel && rule.allowStartOverride && ' and '}{rule.allowStartOverride && (crIsAge(rule) ? 'can correct a client’s date of birth for it' : 'can change a client’s start date')}.</p>
+      {doc && rule.docs.length > 0 && (
+        <p>Completing {rule.docs.length === 1 ? 'it' : rule.docs.length === 2 ? 'either' : 'any of them'} again starts it over, and replaces a due date that’s still open.</p>
+      )}
+      {rule.allowCancel && <p>Staff can mark it not needed for a client.</p>}
+      {override && (
+        <p>Only <b>{crRolesText(rule.overrideRoles)}</b> can {crOverrideVerb(rule)}.</p>
       )}
     </div>
   );
@@ -349,8 +392,8 @@ function DueDateRulesPage() {
           <div className="cr-filter cr-filter--wide"><Dropdown id="cr-anchor" value={anchor} options={anchorOpts} onChange={setAnchor} /></div>
         </div>
         <div className="table-wrap">
-          <table className="data-table cr-table">
-            <thead><tr><th>Rule</th><th>Due</th><th>Starts From</th><th>Warning</th><th>Clients</th><th>Applied To</th><th>Status</th><th /></tr></thead>
+          <table className="data-table cr-table pin-act">
+            <thead><tr><th>Rule</th><th>Due</th><th>Starts From</th><th>Warning</th><th>Clients</th><th>Applied To</th><th>Status</th><th>Actions</th></tr></thead>
             <tbody>
               {rows.map(r => {
                 const ap = crApplied(r.id);
@@ -415,7 +458,8 @@ function CrExample({ rule, hasErrors }) {
   /* Someone who turns the rule's age about 10 weeks from today, so an age
      rule shows something about to come due. */
   const [dob, setDob] = useState(() => isoOf(crAdd(addDays(TODAY, 75), { n: -rule.age, unit: 'years' })));
-  const [start, setStart] = useState(isoOf(addDays(TODAY, -200)));
+  /* A document completed a couple of months ago, or an older start date. */
+  const [start, setStart] = useState(isoOf(addDays(TODAY, crIsDoc(rule) ? -60 : -200)));
   const anchorIso = age ? isoOf(crBirthday(dob, rule.age)) : start;
   /* With a birthday we can also show where an age range ends it. */
   const stopAge = age && rule.ages && rule.ages.max != null ? rule.ages.max + 1 : null;
@@ -427,10 +471,12 @@ function CrExample({ rule, hasErrors }) {
       <h2 className="chc-sectitle">Example Schedule</h2>
       {age
         ? <DateField label="If the client was born on" value={dob} onChange={v => v && setDob(v)} quick={false} />
-        : <DateField label={'If the ' + crAnchorText(rule) + ' is'} value={start} onChange={v => v && setStart(v)} quick={false} />}
+        : crIsDoc(rule)
+          ? <DateField label={'If ' + (rule.docs[0] || 'the document') + ' is completed on'} value={start} onChange={v => v && setStart(v)} quick={false} />
+          : <DateField label={'If the ' + crAnchorText(rule) + ' is'} value={start} onChange={v => v && setStart(v)} quick={false} />}
       {hasErrors && !sched.length ? null : sched.length ? (
         <table className="data-table cr-sched">
-          <thead><tr><th>Due</th><th>Warning from</th><th /></tr></thead>
+          <thead><tr><th>Due</th><th>Warning from</th><th>Status</th></tr></thead>
           <tbody>
             {sched.map((x, i) => (
               <tr key={i}>
@@ -492,6 +538,7 @@ function DueDateRuleEditPage({ id }) {
   const setScope = obj => setDraft(d => ({ ...d, scope: { ...d.scope, ...obj } }));
   const setAges = obj => setDraft(d => ({ ...d, ages: { ...d.ages, ...obj } }));
   const isAge = draft.anchor === 'age';
+  const isDoc = draft.anchor === 'document';
   const applied = isNew ? [] : crApplied(draft.id);
   const templates = isNew ? [] : crTemplatesUsing(draft.id);
   /* Which documents and appointments the rule actually governs, across its
@@ -507,7 +554,16 @@ function DueDateRuleEditPage({ id }) {
   const others = rules.filter(r => r.id !== draft.id);
 
   /* A birthday is counted before or after; a start date only after. */
-  const setAnchor = v => patch(v === 'age' && !isAge ? { anchor: v, when: 'before' } : { anchor: v, when: v === 'age' ? draft.when : 'after' });
+  const setAnchor = v => {
+    if (v === 'age' && !isAge) return patch({ anchor: v, when: 'before' });
+    /* Counted from another document, a rule is usually once per completion:
+       the next completion starts it again. */
+    if (v === 'document' && !isDoc) {
+      if (draft.repeat) lastRepeat.current = draft.repeat;
+      return patch({ anchor: v, when: 'after', repeat: null });
+    }
+    patch({ anchor: v, when: v === 'age' ? draft.when : 'after' });
+  };
   const addCondition = k => patch(k === 'ages' ? { ages: { min: '', max: '' } } : { roles: [] });
   const removeCondition = k => patch({ [k]: null });
   const available = CR_CONDITIONS.filter(c => draft[c.key] == null);
@@ -534,6 +590,8 @@ function DueDateRuleEditPage({ id }) {
     }
   }
   if (draft.roles && !draft.roles.length) errors.roles = 'Choose at least one role, or remove this condition.';
+  if (isDoc && !draft.docs.length) errors.docs = 'Choose the document, or documents, whose completion starts it.';
+  if (draft.allowStartOverride && !draft.overrideRoles.length) errors.overrideRoles = 'Choose at least one role, or turn this off.';
   const name = crName(clean);
   const clash = others.find(r => crName(r).toLowerCase() === name.toLowerCase());
   if (clash) errors.name = draft.name.trim() ? 'Another rule is already called this.' : 'Another rule has this exact logic, so the generated name is taken. Name this one, or change it.';
@@ -542,6 +600,12 @@ function DueDateRuleEditPage({ id }) {
     notes.push('The warning is as long as the cycle, so staff would be warned about the next one as soon as the last is due.');
   if (!isAge && !errors.warn && !errors.first && clean.warn.n && clean.first.n && crDays(clean.warn) > crDays(clean.first))
     notes.push('The first warning starts before the start date itself, so staff see it as soon as the start date is recorded.');
+  /* A rule counted from a document it also governs restarts itself. */
+  const selfStart = isDoc ? governedItems.filter(g => clean.docs.indexOf(g.name) !== -1).map(g => g.name) : [];
+  if (selfStart.length)
+    notes.push('It governs ' + crOr(selfStart) + ', which also starts it, so each completion schedules the next. If that’s the intent, “then due every … counted from the date it was last completed” says it more plainly.');
+  if (isDoc && clean.repeat && !errors.repeat)
+    notes.push('It repeats until one of these documents is completed again, which starts it over.');
   if (clean.anchor === 'discharge' && clean.repeat)
     notes.push('It starts at discharge and repeats, so discharged clients keep coming due on staff’s lists.');
   const twin = !clash && others.find(r => crGeneratedName(r) === crGeneratedName(clean));
@@ -569,6 +633,7 @@ function DueDateRuleEditPage({ id }) {
   const anchorOpts = CR_ANCHORS.map(a => ({ value: a.key, label: a.label }));
   const programOpts = CR_PROGRAMS.map(p => ({ value: p.id, label: p.name, meta: p.type }));
   const roleOpts = STAFF_ROLE_NAMES.map(r => ({ value: r, label: r }));
+  const docOpts = SB_DOCS.map(d => ({ value: d.name, label: d.name, meta: d.category }));
   const toggleIn = (list, v) => (list.indexOf(v) !== -1 ? list.filter(x => x !== v) : list.concat([v]));
   const title = isNew ? 'New Due Date Rule' : crName(original);
   const removeBtn = (k, what) => (
@@ -607,12 +672,18 @@ function DueDateRuleEditPage({ id }) {
                 {isAge
                   ? <span className="cr-when"><Dropdown id="cr-when-select" value={draft.when} options={CR_WHEN} onChange={v => patch({ when: v })} /></span>
                   : <span className="cr-word">after the</span>}
-                <span className={'cr-anchor' + (isAge ? ' cr-anchor--age' : '')}>
-                  <Dropdown id="cr-anchor-select" value={draft.anchor} options={anchorOpts} display={isAge ? 'the client turns' : null} menuMinWidth={280} onChange={setAnchor} />
+                <span className={'cr-anchor' + (isAge ? ' cr-anchor--age' : isDoc ? ' cr-anchor--doc' : '')}>
+                  <Dropdown id="cr-anchor-select" value={draft.anchor} options={anchorOpts} display={isAge ? 'the client turns' : isDoc ? 'completion of' : null} menuMinWidth={280} onChange={setAnchor} />
                 </span>
                 {isAge && <CrNumInput label="Age" value={draft.age} invalid={showErr('age')} onChange={v => patch({ age: v })} />}
+                {isDoc && (
+                  <span className={'cr-pick cr-pick--docs' + (showErr('docs') ? ' invalid' : '')}>
+                    <MultiSelectDropdown id="cr-docs-select" label="Documents" placeholder="Select documents…" searchable selected={draft.docs}
+                      display={crOr(draft.docs)} onToggle={n => patch({ docs: toggleIn(draft.docs, n) })} options={docOpts} />
+                  </span>
+                )}
               </div>
-              {err('first')}{err('age')}
+              {err('first')}{err('age')}{err('docs')}
 
               <div className="cr-line">
                 <span className="cr-word">Then</span>
@@ -641,6 +712,7 @@ function DueDateRuleEditPage({ id }) {
               </div>
               {err('warn')}
             </div>
+            {isDoc && <div className="chc-note">Each completion of {draft.docs.length === 2 ? 'either' : draft.docs.length > 2 ? 'any of these' : 'it'} starts the rule over for that client, and replaces a due date that’s still open.</div>}
             {isAge && clean.first.n === 0 && <div className="chc-note">0 means due on their {crOrd(clean.age)} birthday.</div>}
           </div>
 
@@ -707,12 +779,26 @@ function DueDateRuleEditPage({ id }) {
               </div>
             </div>
             <div className="chc-switch">
-              <Toggle checked={draft.allowStartOverride} onChange={v => patch({ allowStartOverride: v })} />
+              <Toggle checked={draft.allowStartOverride} onChange={v => patch({ allowStartOverride: v, overrideRoles: v && !draft.overrideRoles.length ? CR_OVERRIDE_DEFAULT.slice() : draft.overrideRoles })} />
               <div className="chc-switch-text">
-                <div className="chc-switch-name">{isAge ? 'Staff can correct a client’s date of birth for this rule' : 'Staff can change a client’s start date'}</div>
+                <div className="chc-switch-name">{isAge ? 'Allow a client’s date of birth to be corrected for this rule' : isDoc ? 'Allow the completion date it counts from to be changed' : 'Allow a client’s start date to be changed'}</div>
                 <div className="chc-switch-help">{isAge
                   ? 'For a date of birth that’s wrong or estimated, with a reason. Every due date recalculates from it.'
-                  : 'Lets staff enter a different start date when the recorded one is wrong or doesn’t apply, with a reason. Every due date recalculates from it.'}</div>
+                  : 'For a recorded date that’s wrong or doesn’t apply, with a reason. Every due date recalculates from it.'}</div>
+                {draft.allowStartOverride && (
+                  <div className="cr-override">
+                    <div className="cr-line">
+                      <span className="cr-word">Only</span>
+                      <span className="cr-pick">
+                        <MultiSelectDropdown id="cr-override-roles" label="Roles that can change it" placeholder="Select roles…" searchable selected={draft.overrideRoles}
+                          display={crOr(draft.overrideRoles)} onToggle={r => patch({ overrideRoles: toggleIn(draft.overrideRoles, r) })} options={roleOpts} />
+                      </span>
+                      <span className="cr-word">can change it</span>
+                    </div>
+                    {err('overrideRoles')}
+                    <div className="chc-switch-help">Everyone else sees the date, who changed it and why, but can’t change it.</div>
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -778,7 +864,7 @@ function DueDateRuleEditPage({ id }) {
             <CrSentence rule={clean} />
             <div className={'badge ' + (draft.status === 'inactive' ? 'status-neutral' : 'status-active')}>{draft.status === 'inactive' ? 'Inactive' : 'Active'}</div>
           </div>
-          <CrExample key={isAge ? 'age' : 'start'} rule={clean} hasErrors={hasErrors} />
+          <CrExample key={isAge ? 'age' : isDoc ? 'doc' : 'start'} rule={clean} hasErrors={hasErrors} />
         </aside>
       </div>
       {showServices && <RuleServicesOverlay rule={original} onClose={() => setShowServices(false)} />}

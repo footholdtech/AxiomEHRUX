@@ -228,14 +228,14 @@ function ClientHeaderListPage() {
 
       <Panel title={'Saved Headers (' + config.presets.length + ')'}>
         <div className="table-wrap">
-          <table className="data-table chc-list-table">
+          <table className="data-table chc-list-table pin-act">
             <thead>
               <tr>
                 <th>Header</th>
                 <th>Roles</th>
                 <th>Status</th>
                 <th>Users, last 30 days</th>
-                <th />
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -776,8 +776,8 @@ function ClientHeaderEditPage({ id }) {
               header and can't be turned off, so say so here rather than leave
               an admin wondering where it's configured. */}
           <div className="qvo-field-opt is-locked chc-locked">
-            <Checkbox checked disabled onChange={() => {}} ariaLabel="Client Notes" />
-            <span><b>Client Notes</b> — always shown, ahead of the actions below, with an unread count. Not configurable.</span>
+            <Checkbox checked disabled onChange={() => {}} ariaLabel="Internal Notes" />
+            <span><b>Internal Notes</b> — always shown, ahead of the actions below, with an unread count. Opens the Internal Notes page. Not configurable.</span>
           </div>
           {draft.showActions ? (
             <MultiSelectDropdown id="chc-actions-select" placeholder="Select actions…"

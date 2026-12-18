@@ -303,7 +303,8 @@ function NotifActions({ n, client, variant, onNavigate, openChart }) {
     } else {
       /* Opening is not reading. A clinical alert is marked read only when the
          clinician says so — that's the audit record. */
-      primary = n.kind === 'client-note' ? { label: 'Open Note', onClick: () => setMode('notes') }
+      /* Internal notes have their own client page now (AX2-10730). */
+      primary = n.kind === 'client-note' ? { label: 'Open Internal Notes', onClick: () => { onNavigate && onNavigate(); openInternalNotes(guard, client || { client_id: n.client_id }); } }
         : n.kind === 'assignment' || n.kind === 'follow-up' ? (variant === 'chart' ? null : { label: 'Open Chart', onClick: openChart })
         : n.start_note ? (n.draft ? { label: 'Continue Note', onClick: () => openDoc(n.draft, 'new') } : { start: true })
         : { label: 'Open', onClick: openModule };
@@ -347,7 +348,6 @@ function NotifActions({ n, client, variant, onNavigate, openChart }) {
       {mode === 'propose' && <ProposeOverlay n={n} client={client} onClose={close} onDone={when => done('proposed', 'New time proposed', when + ' · sent to ' + sName(n.from_staff_id))} />}
       {mode === 'reply' && <ReplyOverlay n={n} client={client} onClose={close} onDone={() => done('replied', 'Reply sent', 'To ' + sName(n.from_staff_id) + '.')} />}
       {mode === 'intake' && <IntakeDateOverlay n={n} client={client} onClose={close} onDone={d => done('confirmed', 'Intake date confirmed', fmtDate(d) + ' · Hope Street Housing notified')} />}
-      {mode === 'notes' && client && <ClientNotesOverlay client={client} onClose={close} />}
       {mode === 'wl-discard' && <DiscardWorklistOverlay wlId={n.worklist_id} onClose={close} />}
     </div>
   );
