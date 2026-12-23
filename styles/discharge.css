@@ -1898,6 +1898,8 @@
 /* Group tabs: DS default tabs with a count or dot riding the label. */
 .ntabs { gap: 2px; }
 .ntab { display: inline-flex; align-items: center; gap: var(--sp-xs); }
+/* On a phone the badge anchors to the tab's corner: that rule is generic and
+   lives in app.css beside the "three tabs or fewer" wrap exception. */
 .ntab .ncount { height: 18px; }
 
 /* Flyout. Half the viewport on desktop, all of it on tablet. Enters with a
@@ -1917,6 +1919,19 @@
 .nfly-tabs { padding: 0 var(--sp-xl); flex: none; }
 .nfly-body { flex: 1; min-height: 0; overflow-y: auto; padding: var(--sp-md) var(--sp-xl) var(--sp-lg); }
 .nfly-foot { flex: none; display: flex; align-items: center; gap: var(--sp-md); padding: var(--sp-md) var(--sp-xl); border-top: 1px solid var(--divider-primary); }
+/* Phone: tighter gutters so rows get the width, a taller touch target on the
+   header buttons, a footer that wraps rather than squeezing its hint, and the
+   dynamic viewport so the footer isn't hidden behind the browser's own bar.
+   After the base rules above, on purpose: same specificity, later wins. */
+@media (max-width: 540px) {
+  .nfly { height: 100vh; height: 100dvh; }
+  .nfly-head { padding: var(--sp-md) var(--sp-md) var(--sp-xs); }
+  .nfly-head .icon-btn { min-width: 44px; min-height: 44px; display: inline-grid; place-items: center; }
+  .nfly-tabs { padding: 0 var(--sp-md); }
+  .nfly-body { padding: var(--sp-sm) var(--sp-md) var(--sp-md); }
+  .nfly-foot { flex-wrap: wrap; gap: var(--sp-2xs); padding: var(--sp-sm) var(--sp-md); padding-bottom: calc(var(--sp-sm) + env(safe-area-inset-bottom, 0px)); }
+  .nfly-foot .ovl-hint { flex: 1 1 100%; }
+}
 
 /* Group header + sections. */
 .ngroup-head { display: flex; align-items: center; gap: var(--sp-md); margin-bottom: var(--sp-sm); }
@@ -1953,6 +1968,10 @@
 .nrow-title { color: var(--foreground-primary); font-weight: 500; }
 .nrow.is-unread .nrow-title { font-weight: 600; }
 .nrow-detail { font-size: 13px; line-height: 1.45; color: var(--foreground-secondary); }
+/* A care-team note in the flyout: one line, then Show All. The base style is
+   the full text, so the resting state is never hidden by a clamp that failed. */
+.nrow-detail.is-clamped { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.nrow-showall { align-self: flex-start; font-size: 12px; line-height: 16px; margin-top: 2px; }
 .nrow-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3xs) var(--sp-2xs); margin-top: 2px; }
 .nrow-when { font-size: 12px; color: var(--foreground-secondary); font-weight: 400; white-space: nowrap; margin-left: var(--sp-3xs); }
 .nrow-src { font-size: 12px; color: var(--foreground-secondary); }
@@ -2386,6 +2405,10 @@
 .tip-list-row .attr-flag { margin-left: auto; }
 .attr-info { padding: 2px; margin-left: 2px; color: var(--foreground-secondary); vertical-align: middle; }
 .attrmodal-opt-name { display: inline-flex; align-items: center; gap: 2px; }
+/* The info button is a sibling of the name, never inside it: the name clips
+   (overflow:hidden, for the ellipsis) and would cut off the button's focus ring. */
+.attrmodal-opt-line { display: flex; align-items: center; gap: 2px; min-width: 0; }
+.attrmodal-opt-line > .attr-flag, .attrmodal-opt-line > .attr-info { flex: none; }
 .attrm-row-name .attr-flag { margin-left: 0; }
 .cam-name .attr-flag { margin-left: var(--sp-3xs); }
 .cam-checks { display: flex; flex-direction: column; gap: var(--sp-xs); }
@@ -3106,6 +3129,10 @@ body.is-col-resizing { cursor: col-resize; user-select: none; }
   font: inherit; font-size: 12px; font-weight: 600; color: var(--foreground-secondary); text-align: left; white-space: nowrap; }
 .in-th:hover { color: var(--foreground-primary); }
 .in-th.is-on { color: var(--foreground-primary); }
+/* Triggered Notifications can't sort when no note on the chart sent one. */
+.in-th:disabled { cursor: not-allowed; opacity: .5; }
+.in-th:disabled:hover { color: var(--foreground-secondary); }
+.in-form-notify { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-xs); }
 .in-th-ico { flex: none; color: var(--foreground-secondary); }
 .in-col-check { width: 44px; }
 /* Unread dot sits in the gap between the checkbox and the topic, so topics
@@ -3216,3 +3243,110 @@ body.is-col-resizing { cursor: col-resize; user-select: none; }
 /* Shrinking the pinned header must not make the browser "anchor" the page
    by scrolling it up — that would land back at the top and grow it again. */
 html:has(.cph--condensed), html:has(.chart-chrome) { overflow-anchor: none; }
+
+/* ================= Service progress rail =================
+   Under the chart tabs while a multi-step service is being worked: every
+   step, where you are, what's next. Cards carry elevation, never a border;
+   the step chips are the one place a hairline stays. */
+.sb-rail-wrap { padding-top: var(--sp-md); padding-bottom: var(--sp-lg); }
+.sb-rail {
+  background: var(--background-surface-primary); border-radius: var(--radius-md); box-shadow: var(--shadow-md);
+  padding: var(--sp-md) var(--sp-lg); display: flex; flex-direction: column; gap: var(--sp-md);
+}
+.sb-rail-head { display: flex; align-items: center; gap: var(--sp-sm); flex-wrap: wrap; }
+.sb-rail-ico { width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: var(--radius-sm); background: var(--background-surface-secondary); color: var(--foreground-secondary); }
+.sb-rail-titles { min-width: 0; }
+.sb-rail-title { font-size: 16px; line-height: 22px; font-weight: 600; color: var(--foreground-primary); }
+.sb-rail-sub { font-size: 13px; line-height: 18px; color: var(--foreground-secondary); }
+.sb-rail-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--sp-xs); }
+.sb-rail-steps > li { min-width: 0; }
+.sb-rail-step {
+  display: flex; align-items: center; gap: var(--sp-xs); text-align: left; cursor: pointer;
+  padding: var(--sp-xs) var(--sp-md) var(--sp-xs) var(--sp-xs); border-radius: 999px;
+  background: var(--background-surface-primary); border: 1px solid var(--border-primary);
+  font-family: var(--font-sans); color: var(--foreground-primary);
+}
+.sb-rail-step:hover:not(:disabled):not(.is-current) { background: var(--background-surface-secondary); }
+.sb-rail-step.is-current { background: var(--background-interactive-quaternary-active); border-color: var(--border-interactive-tertiary-selected); cursor: default; }
+.sb-rail-step.is-waiting { cursor: not-allowed; opacity: .7; }
+.sb-rail-num {
+  width: 24px; height: 24px; flex: none; display: grid; place-items: center; border-radius: 50%;
+  font-size: 12px; font-weight: 600; background: var(--background-surface-secondary); color: var(--foreground-secondary);
+}
+.sb-rail-step.is-current .sb-rail-num { background: var(--background-interactive-primary-default); color: var(--theme-fg-interactive); }
+.sb-rail-step.is-done .sb-rail-num { background: var(--background-system-success-light); color: var(--foreground-system-success-dark); }
+.sb-rail-text { display: flex; flex-direction: column; min-width: 0; }
+.sb-rail-name { font-size: 14px; line-height: 18px; font-weight: 600; }
+.sb-rail-state { font-size: 12px; line-height: 16px; color: var(--foreground-secondary); }
+.sb-rail-next {
+  display: flex; align-items: center; gap: var(--sp-sm); flex-wrap: wrap;
+  padding: var(--sp-sm) var(--sp-md); border-radius: var(--radius-sm);
+  background: var(--background-system-success-light); color: var(--foreground-system-success-dark);
+}
+.sb-rail-next-text { flex: 1 1 240px; min-width: 0; font-size: 14px; line-height: 20px; }
+@media (max-width: 540px) {
+  .sb-rail { padding: var(--sp-sm) var(--sp-md); }
+  /* One row of chips that scrolls, so a five-step service doesn't push the
+     page down. Every chip keeps Required or Optional; only the step you're on
+     keeps its state. */
+  .sb-rail-steps { flex-wrap: nowrap; overflow-x: auto; padding-bottom: var(--sp-3xs); }
+  .sb-rail-steps > li { flex: none; }
+  .sb-rail-step { white-space: nowrap; }
+  .sb-rail-step:not(.is-current) .sb-rail-st { display: none; }
+}
+
+/* Accordion, requirement tags, actions menu, and the link dialog. */
+.sb-rail.is-collapsed { gap: var(--sp-sm); }
+.sb-rail-toggle {
+  width: 32px; height: 32px; flex: none; display: grid; place-items: center; cursor: pointer;
+  border: none; border-radius: var(--radius-sm); background: var(--background-surface-secondary); color: var(--foreground-secondary);
+}
+.sb-rail-toggle:hover { background: var(--background-interactive-quaternary-hover); }
+.sb-rail-bar { height: 6px; border-radius: var(--radius-full); background: var(--background-surface-secondary); overflow: hidden; }
+.sb-rail-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--background-interactive-primary-default); transition: width var(--dur) var(--ease); }
+.sb-rail-req { font-weight: 600; color: var(--foreground-primary); }
+.sb-rail-req.is-opt { font-weight: 400; color: var(--foreground-secondary); }
+.sb-rail-step.is-optional { border-style: dashed; }
+.sb-actions { display: inline-flex; align-items: center; gap: var(--sp-xs); }
+.sb-actions-btn { display: inline-flex; align-items: center; gap: var(--sp-3xs); }
+.dd-opt:disabled { opacity: .5; cursor: not-allowed; }
+.dd-opt:disabled:hover { background: none; }
+.dd-sep { height: 1px; margin: var(--sp-3xs) 0; background: var(--divider-primary); }
+.sb-dlg-text { margin: 0 0 var(--sp-md); font-size: 14px; line-height: 20px; color: var(--foreground-primary); }
+.sb-dlg-fine { margin: var(--sp-sm) 0 0; font-size: 12px; line-height: 18px; color: var(--foreground-secondary); }
+.sb-flags { margin: var(--sp-3xs) 0 0; padding-left: var(--sp-lg); }
+.sb-link-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-3xs); max-height: 240px; overflow: auto; }
+.sb-link-row {
+  display: flex; align-items: flex-start; gap: var(--sp-sm); width: 100%; text-align: left; cursor: pointer;
+  padding: var(--sp-xs) var(--sp-sm); border-radius: var(--radius-sm); background: var(--background-surface-primary);
+  border: 1px solid var(--border-primary); font-family: var(--font-sans); font-size: 14px; line-height: 20px; color: var(--foreground-primary);
+}
+.sb-link-row:hover { background: var(--background-surface-secondary); }
+.sb-link-row.is-on { border-color: var(--border-interactive-tertiary-selected); background: var(--background-interactive-quaternary-active); }
+.sb-link-dot { width: 16px; height: 16px; flex: none; margin-top: 2px; border-radius: 50%; border: 2px solid var(--foreground-secondary); }
+.sb-link-row.is-on .sb-link-dot { border-color: var(--background-interactive-primary-default); box-shadow: inset 0 0 0 3px var(--background-surface-primary); background: var(--background-interactive-primary-default); }
+.sb-link-text { display: flex; flex-direction: column; min-width: 0; }
+.sb-link-sub { font-size: 12px; line-height: 18px; color: var(--foreground-secondary); }
+@media (max-width: 540px) { .sb-rail-head .sb-actions { width: 100%; justify-content: flex-end; } }
+
+.appt-draft { display: flex; flex-direction: column; gap: var(--sp-xs); }
+
+/* ===== Open service card: words left, buttons right, steps top to bottom ===== */
+.sb-inst-head { flex-wrap: wrap; gap: var(--sp-sm) var(--sp-md); justify-content: space-between; align-items: flex-start; }
+.sb-inst-info { flex: 1 1 260px; min-width: 0; }
+.sb-inst-name { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-xs); }
+.sb-inst-due { margin-top: var(--sp-3xs); }
+.sb-inst-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--sp-xs); margin-left: auto; max-width: 100%; }
+/* A label must never spill past its button: let it wrap instead. */
+.sb-inst-acts .btn { max-width: 100%; height: auto; min-height: 32px; white-space: normal; text-align: center; }
+.sb-rail-due { margin: var(--sp-3xs) 0; }
+.sb-inst-steps { margin-top: var(--sp-md); }
+.sb-inst-step { position: relative; padding: var(--sp-sm) 0; }
+.sb-inst-step + .sb-inst-step { border-top: none; }
+.sb-inst-ico { position: relative; z-index: 1; background: var(--background-surface-secondary); }
+.sb-inst-step::before, .sb-inst-step::after { content: ''; position: absolute; left: 9px; width: 2px; background: var(--border-primary); }
+.sb-inst-step::before { top: 0; height: calc(50% - 11px); }
+.sb-inst-step::after { top: calc(50% + 11px); bottom: 0; }
+.sb-inst-step:first-child::before, .sb-inst-step:last-child::after { display: none; }
+.sb-inst-step.is-done::after, .sb-inst-step.prev-done::before { background: var(--background-interactive-primary-default); }
+.appt-guest-lock { display: inline-grid; place-items: center; width: 24px; height: 24px; color: var(--foreground-secondary); }

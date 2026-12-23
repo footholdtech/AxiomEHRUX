@@ -9,9 +9,12 @@
    (#internal-notes-history, #internal-notes-input).
 
    History follows the story:
-   - Columns: a selection checkbox, Topic, Notes, Importance, Deleted,
-     Create Info, Update Info, Action. Importance is plain text. Rows all
-     look the same; the only fill is the selected-row state.
+   - Columns: a selection checkbox, Triggered Notifications, Topic, Notes,
+     Importance, Deleted, Create Info, Update Info, Action. Importance is
+     plain text. Rows all look the same; the only fill is the selected-row
+     state. Triggered Notifications is the first sort on offer (notes that
+     notified the care team come to the top) and is disabled when no note
+     here did.
    - Newest first. Every column but the checkbox and Action sorts: first
      click (dates and Importance descending, text ascending), second click
      reverses, third returns to newest first. Importance sorts by rank.
@@ -21,10 +24,15 @@
      Clear Filters. These follow production's CRM › Prospective Clients:
      with two or more rows checked, the search and filters give way to the
      bulk buttons, in the same place.
-   - The Action cell is the Select menu: Edit and Delete. Delete is a soft
-     delete, as in production; the UI says "deleted", never "expired".
+   - The Action cell is the Select menu: Edit, Mark as Read (only on a note
+     sent to you and still unread) and Delete. Delete is a soft delete, as in
+     production; the UI says "deleted", never "expired".
+   - An unread care-team note can't be deleted until it is read, so the read
+     receipt can't be erased. A bulk delete says how many were skipped and
+     deletes the rest.
 
-   Input: Importance, Topic and Notes, all required. The client comes from
+   Input: Importance, Topic and Notes, all required, and Notify Care Team
+   (off by default; set when the note is first saved). The client comes from
    the page, never from a field or from whatever is behind a dialog.
 
    State (search, filters, sort, page) lasts while you stay on the page.
@@ -38,11 +46,12 @@ const IN_PAGE_SIZES = [5, 10, 15, 20, 50, 100];
 const IN_IMP_RANK = { Critical: 4, High: 3, Medium: 2, Low: 1 };
 const IN_F0 = { q: '', importance: '', topic: '' };
 const IN_SORT0 = { by: null, dir: 'desc' };            // newest first by create date
-const IN_FIRST_DESC = ['at', 'updated', 'importance']; // these start descending
-const IN_BLANK = { id: null, importance: '', topic: '', body: '' };
+const IN_FIRST_DESC = ['notify', 'at', 'updated', 'importance']; // these start descending
+const IN_BLANK = { id: null, importance: '', topic: '', body: '', notify: false };
 const inWho = id => (id === ME.id ? ME.name : sName(id));
 const inStamp = iso => fmtDate(iso.slice(0, 10)) + ' ' + noteTime(iso);
 const IN_SORT_KEY = {
+  notify: n => (n.notify_team ? 1 : 0),
   topic: n => (n.topic || '').toLowerCase(),
   body: n => (n.body || '').toLowerCase(),
   importance: n => IN_IMP_RANK[n.importance] || 0,
@@ -126,11 +135,14 @@ function InternalNotesPage({ client }) {
   const q = f.q.trim().toLowerCase();
   const filterOn = !!(q || f.importance || f.topic);
   const base = all.filter(n => showDeleted || !n.deleted);
+  /* Triggered Notifications is only a sort when some note here triggered one. */
+  const hasNotify = base.some(n => n.notify_team);
+  const sortBy = sort.by === 'notify' && !hasNotify ? null : sort.by;
   const list = base.filter(n => (!f.importance || n.importance === f.importance)
     && (!f.topic || n.topic === f.topic)
     && (!q || [n.topic, n.body, n.importance, inWho(n.author_staff_id)].some(v => String(v || '').toLowerCase().indexOf(q) !== -1)))
     .sort((a, b) => {
-      const key = IN_SORT_KEY[sort.by];
+      const key = IN_SORT_KEY[sortBy];
       if (key) { const x = key(a), y = key(b); const d = x < y ? -1 : x > y ? 1 : 0; if (d) return sort.dir === 'asc' ? d : -d; }
       return b.timestamp.localeCompare(a.timestamp);
     });
@@ -175,7 +187,7 @@ function InternalNotesPage({ client }) {
       inToast(guard, client, 1, 'updated');
       returnTo.current = draft.id;
     } else {
-      addNote(client, { body: draft.body.trim(), topic: draft.topic, importance: draft.importance, notify: false });
+      addNote(client, { body: draft.body.trim(), topic: draft.topic, importance: draft.importance, notify: draft.notify });
       inToast(guard, client, 1, 'added');
       /* The new note is at the top of the default order: show it. */
       setSort(IN_SORT0); setPage(0); setSel([]);
@@ -184,7 +196,7 @@ function InternalNotesPage({ client }) {
   };
   const cancel = () => { if (draft.id) returnTo.current = draft.id; clearForm(); };
   const startEdit = n => {
-    setDraft({ id: n.note_id, importance: n.importance || '', topic: n.topic || '', body: n.body || '' });
+    setDraft({ id: n.note_id, importance: n.importance || '', topic: n.topic || '', body: n.body || '', notify: !!n.notify_team });
     setTried(false);
     /* After the Select menu has closed and handed focus back to its
        button: then move to the form's first field. */
@@ -202,14 +214,20 @@ function InternalNotesPage({ client }) {
     setSel([]); setConfirm(null);
     inToast(guard, client, notes.length, 'deleted');
   };
+  /* Reading a note you were sent is how you clear it: here, in the flyout, or
+     in the chart's Client Notes thread. All of them set the same read state. */
+  const markRead = n => {
+    setNoteRead(n.note_id, true);
+    guard.setToast({ status: 'success', title: 'Marked as read', detail: n.topic + ' · ' + client.displayName });
+  };
 
   /* ---- Table pieces */
   /* A plain function, not a component, so the header keeps focus on re-sort. */
-  const sortTh = (k, label) => {
-    const on = sort.by === k;
+  const sortTh = (k, label, disabled, why) => {
+    const on = sortBy === k;
     return (
       <th key={k} aria-sort={on ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
-        <button type="button" className={'in-th' + (on ? ' is-on' : '')} onClick={() => toggleSort(k)}>
+        <button type="button" className={'in-th' + (on ? ' is-on' : '')} disabled={disabled} title={disabled ? why : undefined} onClick={() => toggleSort(k)}>
           {label}<Icon name={on ? (sort.dir === 'asc' ? 'chevronUp' : 'chevronDown') : 'sort'} size={14} className="in-th-ico" />
         </button>
       </th>
@@ -260,6 +278,9 @@ function InternalNotesPage({ client }) {
                     ariaLabel={allOn ? 'Clear selection' : 'Select all ' + selectable.length + ' notes on this page'}
                     onChange={v => setSel(v ? selectable.map(n => n.note_id) : [])} />
                 </th>
+                {/* First, so it is the first sort on offer: notes that sent a
+                    notification come to the top. Off when none did. */}
+                {sortTh('notify', 'Triggered Notifications', !hasNotify, 'No note for this client triggered a notification.')}
                 {sortTh('topic', 'Topic')}
                 {sortTh('body', 'Notes')}
                 {sortTh('importance', 'Importance')}
@@ -276,6 +297,7 @@ function InternalNotesPage({ client }) {
                       <td className="in-col-check">
                         {!n.deleted && <Checkbox checked={on} ariaLabel={'Select the ' + n.topic + ' note from ' + fmtDate(n.timestamp.slice(0, 10))} onChange={v => toggle(n.note_id, v)} />}
                       </td>
+                      <td>{n.notify_team ? 'Yes' : 'No'}</td>
                       {/* The header badge counts notes sent to the care team
                           that this user hasn't read; the same red dot marks
                           each one here so it can be found. */}
@@ -288,7 +310,7 @@ function InternalNotesPage({ client }) {
                       <td>{n.deleted ? 'Yes' : 'No'}</td>
                       <td className="in-col-info">{inStamp(n.timestamp)} by {inWho(n.author_staff_id)}</td>
                       <td className="in-col-info">{n.updated_at ? inStamp(n.updated_at) + ' by ' + inWho(n.updated_by_staff_id) : ''}</td>
-                      <td className="in-col-act"><InNoteMenu note={n} onEdit={() => startEdit(n)} onDelete={() => setConfirm({ notes: [n] })} /></td>
+                      <td className="in-col-act"><InNoteMenu note={n} onEdit={() => startEdit(n)} onMarkRead={() => markRead(n)} onDelete={() => setConfirm({ notes: [n] })} /></td>
                     </tr>
                   );
                 })}
@@ -329,6 +351,18 @@ function InternalNotesPage({ client }) {
             <textarea className={'ta in-text' + (tried && errs.body ? ' invalid' : '')} rows={3} value={draft.body} aria-label="Notes"
               placeholder="Please input..." onChange={e => set('body', e.target.value)} />
           </Field>
+          {/* Notifying has a cost, so it is a choice made here, where the note
+              is written: it adds to every care-team member's count until they
+              mark it read. It is set when the note is first saved. */}
+          <div className="in-form-notify">
+            <span className="cn-imp-opt">
+              <Checkbox checked={draft.notify} disabled={!!draft.id} onChange={v => set('notify', v)} label="Notify Care Team" />
+              <Tooltip wide label={NOTIFY_TEAM_TIP}>
+                <button type="button" className="icon-btn cn-imp-info" aria-label={'About notifying the care team: ' + NOTIFY_TEAM_TIP}><Icon name="info" size={15} /></button>
+              </Tooltip>
+            </span>
+            {!!draft.id && <span className="ovl-hint">Set when the note was first saved.</span>}
+          </div>
           <div className="in-form-acts">
             <Button variant="primary" onClick={save}>{draft.id ? 'Update' : 'Save'}</Button>
             <Button variant="secondary" onClick={draft.id ? cancel : clearForm}>{draft.id ? 'Cancel' : 'Reset'}</Button>
@@ -338,15 +372,36 @@ function InternalNotesPage({ client }) {
 
       {confirm && (() => {
         const k = confirm.notes.length, one = k === 1;
+        /* Notify Care Team is a person deciding a note matters enough to
+           interrupt someone, and the read receipt is how a care team checks
+           it landed. So an unread note can't be deleted at all, and there is
+           nothing dangerous left to warn about: the dialog says what will and
+           won't happen, plainly, with no warning banner. Same test as the red
+           dot in the table. */
+        const blocked = confirm.notes.filter(noteNeedsRead);
+        const deletable = confirm.notes.filter(n => !noteNeedsRead(n));
+        const u = blocked.length, r = deletable.length;
+        const question = one
+          ? 'Delete the ' + confirm.notes[0].topic + ' note for ' + client.name + '? It will be hidden from the notes list. Check Show Deleted Notes to see it again.'
+          : 'Delete ' + k + ' notes for ' + client.name + '? They will be hidden from the notes list. Check Show Deleted Notes to see them again.';
+        /* Nothing selected can be deleted: explain, with one way out. */
+        if (!r) return (
+          <Overlay size="sm" title={one ? 'Unread Note' : 'Unread Notes'} onClose={() => setConfirm(null)}
+            footer={<Button variant="primary" onClick={() => setConfirm(null)}>Close</Button>}>
+            <p className="in-confirm">{one
+              ? 'The ' + confirm.notes[0].topic + ' note is unread and must be read before deleting. Mark it as read from its Select menu, then delete it.'
+              : 'All ' + k + ' of these notes are unread and must be read before deleting. Mark them as read from their Select menus, then delete them.'}</p>
+          </Overlay>
+        );
         return (
-          <Overlay size="sm" title={one ? 'Delete Note' : 'Delete Notes'} onClose={() => setConfirm(null)}
+          <Overlay size="sm" title={one && !u ? 'Delete Note' : 'Delete Notes'} onClose={() => setConfirm(null)}
             footer={<React.Fragment>
               <Button variant="secondary" onClick={() => setConfirm(null)}>Cancel</Button>
-              <Button variant="primary" onClick={() => doDelete(confirm.notes)}>{one ? 'Delete' : 'Delete ' + k}</Button>
+              <Button variant="primary" onClick={() => doDelete(deletable)}>{!u && one ? 'Delete' : 'Delete ' + r}</Button>
             </React.Fragment>}>
-            <p className="in-confirm">{one
-              ? 'Delete the ' + confirm.notes[0].topic + ' note for ' + client.name + '? It will be hidden from the notes list. Check Show Deleted Notes to see it again.'
-              : 'Delete ' + k + ' notes for ' + client.name + '? They will be hidden from the notes list. Check Show Deleted Notes to see them again.'}</p>
+            <p className="in-confirm">{u
+              ? u + ' of these ' + k + ' notes ' + (u === 1 ? 'is' : 'are') + ' unread and must be read before deleting. Are you sure you want to delete the other ' + (r === 1 ? 'note' : r + ' notes') + '?'
+              : question}</p>
           </Overlay>
         );
       })()}
@@ -355,7 +410,7 @@ function InternalNotesPage({ client }) {
 }
 
 /* The Action cell is the Select menu, as in other AxiomEHR tables. */
-function InNoteMenu({ note, onEdit, onDelete }) {
+function InNoteMenu({ note, onEdit, onMarkRead, onDelete }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null), menuRef = useRef(null);
   useOutside([ref, menuRef], () => setOpen(false));
@@ -370,6 +425,7 @@ function InNoteMenu({ note, onEdit, onDelete }) {
         <FloatMenu anchorRef={ref} menuRef={menuRef} className="dd-menu" role="menu" minWidth={140} align="right" onClose={() => setOpen(false)}>
           <div className="dd-list">
             <button type="button" role="menuitem" className="dd-opt" onClick={pick(onEdit)}>Edit</button>
+            {noteNeedsRead(note) && <button type="button" role="menuitem" className="dd-opt" onClick={pick(onMarkRead)}>Mark as Read</button>}
             {!note.deleted && <button type="button" role="menuitem" className="dd-opt" onClick={pick(onDelete)}>Delete</button>}
           </div>
         </FloatMenu>

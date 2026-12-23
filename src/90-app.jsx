@@ -8,9 +8,9 @@ const STUBS = {
     blurb: 'The clinical modules for a single client — vitals, allergies, diagnoses, problem list, medications. Open a client to work inside one; nothing here is filed until you do.',
     crumbs: [{ label: 'Clients', to: '/clients' }, { label: 'Client Medical Area' }] },
   '/foster-home': { title: 'Foster Home', blurb: 'Program shell. Not tied to any client record.',
-    crumbs: [{ label: 'Foster Home' }] },
+    crumbs: [{ label: 'Clients', to: '/clients' }, { label: 'Foster Home' }] },
   '/inpatient-module': { title: 'Inpatient Module', blurb: 'Program shell. Not tied to any client record.',
-    crumbs: [{ label: 'Inpatient Module' }] },
+    crumbs: [{ label: 'Clients', to: '/clients' }, { label: 'Inpatient Module' }] },
 };
 
 /* Turn any other in-app route into a named destination rather than silently
@@ -29,8 +29,12 @@ function Routes({ config }) {
   if (match('/clients', path)) return <AllClients />;
   if ((m = match('/chart/:id', path))) return <ChartPage id={m.id} config={config} />;
   if ((m = match('/chart/:id/:module', path))) return <ChartPage id={m.id} module={m.module} config={config} />;
+  /* Start Service from the left nav, with the service already chosen. */
+  if ((m = match('/chart/:id/services/:sid', path))) return <ChartPage id={m.id} module="services" startService={m.sid} config={config} />;
   /* Client-specific module with no client in context — the picker, not a chart. */
   if ((m = match('/module/:slug', path))) return <ModulePage slug={m.slug} />;
+  /* …and the same picker for one service, listing only the clients it fits. */
+  if ((m = match('/module/services/:sid', path))) return <ModulePage slug="services" svcId={m.sid} />;
   /* Residential census, and the bulk worklists started from it. */
   if (match('/residential', path)) return <ResidentialPage />;
   if ((m = match('/residential/worklist/:wl/:id', path))) return <WorklistPage wlId={m.wl} cid={m.id} />;

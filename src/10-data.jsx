@@ -244,6 +244,7 @@ const CLIENT_MODULE_NAMES = [
   /* Documents services ask for (see 55-service-builder.jsx), and the
      client's Services page itself. */
   'Client Satisfaction Survey', 'Quality of Life Questionnaire',
+  'CalWORKs 3-Month Checklist', 'CalWORKs 6-Month Checklist', 'CalWORKs Annual Checklist',
   'CANS', 'Case Management Note', 'Care Coordination Note', 'Crisis Follow-Up Note', 'Engagement Session Note',
   'Hospital Discharge Follow-Up', 'Peer Support Note', 'Residential Check-In', 'Therapy Note',
   /* Reached from the header's Send Text dialog (Open Messages). */

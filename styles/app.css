@@ -373,8 +373,32 @@ input { font-family: inherit; }
 /* Default tabs (contained / "Box") — DS default tab: boxed tabs on a baseline,
    active tab is white and opens into the content below. (node: Tab Standalone/Box) */
 /* Never wraps — the DS is explicit: "Avoid wrapping tabs to multiple lines,
-   as it reduces scannability." Overflow is handled by TabStrip's More menu. */
+   as it reduces scannability." Overflow is handled by TabStrip's More menu.
+
+   ONE EXCEPTION, on a phone (540px and under): a set of THREE TABS OR FEWER
+   stays whole. The tabs share the row equally and each label may wrap to a
+   second line, instead of the row scrolling off screen or collapsing into
+   More. Three short labels in a row are still easy to scan; hiding one is not.
+   Four or more tabs keep the rule above. The tab itself never grows past two
+   lines: write short labels. See the media query below. */
 .tabs-default { display: flex; flex-wrap: nowrap; align-items: flex-end; gap: 2px; border-bottom: 1px solid var(--border-primary); }
+@media (max-width: 540px) {
+  .tabs-default:not(.tset-track):not(.tabstrip-mirror):not(:has(> :nth-child(4))) { align-items: stretch; }
+  .tabs-default:not(.tset-track):not(.tabstrip-mirror):not(:has(> :nth-child(4))) > .tab-default {
+    flex: 1 1 0; min-width: 0; white-space: normal; text-align: center; overflow-wrap: break-word;
+    padding: var(--sp-xs) var(--sp-2xs); line-height: 18px;
+    position: relative; justify-content: center;
+  }
+  /* Any badge or dot riding a wrapping tab (a count, a "new" dot, or a
+     .tab-badge) leaves the flow and perches on the tab's top-right edge, half
+     over the border, like a notification badge on an app icon. It adds no height
+     of its own, so the label keeps its two lines. */
+  .tabs-default:not(.tset-track):not(.tabstrip-mirror):not(:has(> :nth-child(4))) > .tab-default > :is(.ncount, .ndot, .tab-badge) {
+    position: absolute; top: 0; right: var(--sp-2xs); transform: translateY(-50%);
+    box-shadow: 0 0 0 2px var(--background-surface-primary);  /* knock-out ring so it reads over the border */
+    pointer-events: none;
+  }
+}
 .tab-default {
   border: 1px solid var(--border-primary);
   border-top-left-radius: var(--radius-sm); border-top-right-radius: var(--radius-sm);

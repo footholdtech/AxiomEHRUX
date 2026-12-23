@@ -16,7 +16,7 @@
 const NCount = ({ n, className }) => <span className={'ncount' + (className ? ' ' + className : '')} aria-hidden="true">{n > 99 ? '99+' : n}</span>;
 const NDot = ({ tone, className }) => <span className={'ndot ndot--' + tone + (className ? ' ' + className : '')} aria-hidden="true" />;
 const NTag = ({ tone, children }) => <span className={'ntag' + (tone ? ' ntag--' + tone : '')}>{children}</span>;
-const GENERAL_ICON = { report: 'reports', announcement: 'chat', maintenance: 'admin', credential: 'shield', shift: 'calendar', worklist: 'uiTaskListLTR' };
+const GENERAL_ICON = { report: 'reports', announcement: 'chat', maintenance: 'admin', credential: 'shield', shift: 'calendar', worklist: 'uiTaskListLTR', service: 'uiTaskListLTR' };
 /* The production tab an item used to live under, as a short "type" label for
    filtering — so nothing a user could find before is unfindable now. */
 const notifType = n => { const t = n.source.split('›').pop().trim(); return t === 'Pending Notifications' ? 'Pended forms' : t; };
@@ -101,7 +101,7 @@ function NotifFlyout({ onClose }) {
         <div className="nfly-body"><NotifGroupView cat={tab} variant="flyout" onNavigate={onClose} /></div>
         <footer className="nfly-foot">
           <span className="ovl-hint">{tab === 'alert'
-            ? 'Open an alert to review it. Mark client alerts as read from All Notifications.'
+            ? 'Read a care-team note and mark it as read to clear it. Other client alerts are marked read from All Notifications.'
             : 'Showing what’s open. Filters and bulk actions are on the page.'}</span>
           <span className="spacer" />
           <Button variant="ghost" onClick={() => goPage(tab)}>All Notifications <Icon name="chevronRight" size={14} /></Button>
@@ -128,8 +128,10 @@ function NotifGroupView({ cat, variant, onNavigate, filter, sel, setSel }) {
     <div className="ngroup-head">
       <span className="ngroup-blurb">{NOTIF_GROUP[cat].blurb}</span>
       <span className="spacer" />
-      {/* Client alerts are marked read one by one, deliberately — and never
-          from the flyout, which is a quick look, not a review. */}
+      {/* Client alerts are marked read one by one, deliberately — never in
+          bulk from the flyout, which is a quick look, not a review. A
+          care-team note is the one exception: it is read in place there, and
+          its own menu has Mark as Read. */}
       {(cat === 'general' || (cat === 'alert' && page)) && (
         <Button size="sm" variant="ghost" disabled={!unread.length} onClick={() => setNotifRead(unread.map(n => n.notification_id), true)}>
           <Icon name="check" size={14} /> Mark All as Read{unread.length ? ' (' + unread.length + ')' : ''}
@@ -216,6 +218,22 @@ function NotifRow({ n, variant, onNavigate, selectable, selected, onSelect }) {
   const inChart = variant === 'chart';
   const showClient = c && !inChart;
   const icon = GENERAL_ICON[n.kind] || (n.kind === 'shift-change' ? 'calendar' : 'bell');   // rows with no client
+  /* In the flyout a care-team note shows one line, with Show All when there is
+     more. Reading is the point of a read receipt, so the full text is one
+     click away, in place — no trip to the chart just to read it. Measured, not
+     guessed: a short note has nothing to expand. */
+  const clamp = variant === 'flyout' && n.kind === 'client-note';
+  const [open, setOpen] = useState(false);
+  const [long, setLong] = useState(false);
+  const detailRef = useRef(null);
+  React.useLayoutEffect(() => {
+    const el = detailRef.current;
+    if (!clamp || !el) return;
+    const measure = () => { if (!open) setLong(el.scrollHeight > el.clientHeight + 1); };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [clamp, open, n.detail]);
   return (
     <article className={'nrow nrow--' + variant + (dot ? ' is-unread' : '') + (n.urgent ? ' is-urgent' : '') + (selected ? ' is-selected' : '')}>
       {selectable && <span className="nrow-check"><Checkbox checked={selected} onChange={onSelect} ariaLabel={'Select ' + n.title} /></span>}
@@ -229,7 +247,10 @@ function NotifRow({ n, variant, onNavigate, selectable, selected, onSelect }) {
           <span className="nrow-title">{n.title}</span>
           <span className="nrow-when">{notifAgoShort(n.created)}</span>
         </div>
-        <div className="nrow-detail">{n.detail}</div>
+        <div ref={detailRef} className={'nrow-detail' + (clamp && !open ? ' is-clamped' : '')}>{n.detail}</div>
+        {clamp && (long || open) && (
+          <button type="button" className="lnk nrow-showall" aria-expanded={open} onClick={() => setOpen(o => !o)}>{open ? 'Show Less' : 'Show All'}</button>
+        )}
         {/* Only what changes the next step: the follow-up window, a due date,
             Important, coverage. Urgency is carried by position, the red dot
             and the CTA — no "Urgent"/"Action needed" labels. Who sent it and
@@ -238,7 +259,6 @@ function NotifRow({ n, variant, onNavigate, selectable, selected, onSelect }) {
           const tags = [
             win && <NTag key="w" tone={win.tone}>{win.label}</NTag>,
             due && <NTag key="d" tone={due.tone}>{due.label}</NTag>,
-            n.kind === 'client-note' && <NTag key="i" tone={importanceTone(n.importance)}>{n.importance} priority</NTag>,
             n.delegated_from && <NTag key="c" tone="info">Covering for {sName(n.delegated_from)}</NTag>,
             n.kind === 'report' && <NTag key="r" tone={n.status === 'Error' ? 'danger' : 'good'}>{n.status}</NTag>,
             variant === 'page' && <span key="s" className="nrow-src">{[n.from_staff_id ? sName(n.from_staff_id) : n.feed, notifType(n)].filter(Boolean).join(' · ')}</span>,
@@ -278,6 +298,10 @@ function NotifActions({ n, client, variant, onNavigate, openChart }) {
     /* One row per unfinished worklist, not per client: it is one task. */
     primary = { label: TASK_ACTIONS.worklist.primary, onClick: () => { onNavigate && onNavigate(); resumeWorklist(guard, n.worklist_id); } };
     more.push({ label: 'Discard Worklist…', onClick: () => setMode('wl-discard') });
+  } else if (n.category === 'task' && n.kind === 'service') {
+    /* One row per open service, resolved by finishing it: no Dismiss. */
+    primary = { label: n.ready ? 'Complete Service' : TASK_ACTIONS.service.primary, onClick: () => { onNavigate && onNavigate(); guard.go('/chart/' + n.client_id + '/services/' + n.instance_id, { client: n.client_id }); } };
+    if (chartItem) more.push(chartItem);
   } else if (n.category === 'task') {
     const A = TASK_ACTIONS[n.kind] || {};
     primary = { label: A.primary, onClick: () => (A.opens ? openDoc(n.link, 'review') : n.kind === 'incomplete' ? openDoc(n.link, 'draft') : n.kind === 'appt-request' ? done('accepted', 'Appointment accepted', n.slot + ' · added to the schedule')
@@ -308,8 +332,19 @@ function NotifActions({ n, client, variant, onNavigate, openChart }) {
         : n.kind === 'assignment' || n.kind === 'follow-up' ? (variant === 'chart' ? null : { label: 'Open Chart', onClick: openChart })
         : n.start_note ? (n.draft ? { label: 'Continue Note', onClick: () => openDoc(n.draft, 'new') } : { start: true })
         : { label: 'Open', onClick: openModule };
+      /* A note sent to the care team is a read receipt, so it can't be
+         dismissed unread. In the flyout, Mark as Read is the way to clear it:
+         it records the read and takes the note off the list in one step. On
+         the page and the chart there is a Mark as Read button already, so
+         Dismiss just waits for it. */
+      const noteUnread = n.kind === 'client-note' && !n.read;
+      if (noteUnread && variant === 'flyout') more.push({ label: 'Mark as Read', onClick: () => {
+        setNotifRead(n.notification_id, true);
+        done('read', 'Marked as read', n.title + (client ? ' · ' + client.name : ''));
+      } });
       if (chartItem && (!primary || primary.label !== 'Open Chart')) more.push(chartItem);
-      more.push({ label: 'Dismiss', onClick: () => done('dismissed', 'Dismissed', n.title) });
+      if (!noteUnread) more.push({ label: 'Dismiss', onClick: () => done('dismissed', 'Dismissed', n.title) });
+      else if (variant !== 'flyout') more.push({ label: 'Dismiss', disabled: true, reason: 'Mark it as read first. A note sent to the care team needs a read receipt.' });
     }
   } else {
     if (n.kind === 'report') primary = n.status === 'Error'
