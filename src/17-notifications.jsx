@@ -75,7 +75,7 @@ function notifAll() {
     done: NSESSION.done[n.notification_id] || null,
     nudged: !!NSESSION.nudged[n.notification_id],
     draft: NSESSION.draft[n.notification_id] || null,
-  })).concat(noteNotifs(), typeof worklistNotifs === 'function' ? worklistNotifs() : []);
+  })).concat(noteNotifs(), typeof worklistNotifs === 'function' ? worklistNotifs() : [], typeof serviceNotifs === 'function' ? serviceNotifs() : []);
 }
 const _ts = iso => new Date(iso).getTime();
 /* Counted = it needs me: open tasks, unread urgent alerts, and unread
@@ -214,6 +214,8 @@ const TASK_ACTIONS = {
   incomplete: { primary: 'Continue Note', verb: null, more: [] },
   /* An unfinished residential worklist (52-residential.jsx). */
   worklist: { primary: 'Resume Worklist', verb: null, more: [] },
+  /* An open service with steps still to do (56-services-staff.jsx). */
+  service: { primary: 'Continue Service', verb: null, more: [] },
 };
 
 /* ---- Delivery preferences --------------------------------------------

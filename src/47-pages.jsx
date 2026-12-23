@@ -175,8 +175,8 @@ const MODULE_SPECS = {
   'Appointments': {
     noun: 'Appointment',
     rows: c => getAppointments(c).slice().sort((a, b) => String(b.date).localeCompare(String(a.date))),
-    cols: [['Date', r => fmtDate(r.date)], ['Time', r => r.start_time ? noteTime('0000-00-00T' + r.start_time) : '—'], ['Reason', r => r.appointment_reason],
-      ['With', r => sName(r.staff_id)], ['Meeting', r => r.meeting_type], ['Status', r => r.completion_status]],
+    cols: [['Date', r => fmtDate(r.date)], ['Time', r => r.start_time ? noteTime('0000-00-00T' + r.start_time) : '—'], ['Reason', r => r.appointment_reason + (r.service_id && sbServiceById(r.service_id) ? ' · ' + sbServiceById(r.service_id).name : '')],
+      ['With', r => sName(r.staff_id)], ['Meeting', r => r.meeting_type], ['Status', r => r.completion_status], ['', r => <ApptNoShowButton a={r} />]],
     fields: [
       { key: 'date', label: 'Date', type: 'date', required: true, def: () => isoOf(addDays(TODAY, 7)) },
       { key: 'time', label: 'Time', type: 'select', options: NOTE_TIMES, required: true },

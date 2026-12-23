@@ -232,7 +232,7 @@ function AttributeLibraryOverlay({ onClose }) {
                     <Checkbox checked={checked} disabled={!!have} onChange={() => {}} ariaLabel={c.name} presentational />
                     <span className="attrm-glyph"><AttrGlyph attr={c} /></span>
                     <span className="attrmodal-opt-text">
-                      <span className="attrmodal-opt-name">{c.name}<AttrFlag attr={c} /><AttrInfo attr={c} /></span>
+                      <span className="attrmodal-opt-line"><span className="attrmodal-opt-name">{c.name}</span><AttrFlag attr={c} /><AttrInfo attr={c} /></span>
                       {have && <span className="attrmodal-opt-why">{have.status === 'Inactive' ? 'In your list, inactive' : 'In your list'}</span>}
                     </span>
                   </div>

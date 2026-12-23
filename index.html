@@ -1152,8 +1152,32 @@ input { font-family: inherit; }
 /* Default tabs (contained / "Box") — DS default tab: boxed tabs on a baseline,
    active tab is white and opens into the content below. (node: Tab Standalone/Box) */
 /* Never wraps — the DS is explicit: "Avoid wrapping tabs to multiple lines,
-   as it reduces scannability." Overflow is handled by TabStrip's More menu. */
+   as it reduces scannability." Overflow is handled by TabStrip's More menu.
+
+   ONE EXCEPTION, on a phone (540px and under): a set of THREE TABS OR FEWER
+   stays whole. The tabs share the row equally and each label may wrap to a
+   second line, instead of the row scrolling off screen or collapsing into
+   More. Three short labels in a row are still easy to scan; hiding one is not.
+   Four or more tabs keep the rule above. The tab itself never grows past two
+   lines: write short labels. See the media query below. */
 .tabs-default { display: flex; flex-wrap: nowrap; align-items: flex-end; gap: 2px; border-bottom: 1px solid var(--border-primary); }
+@media (max-width: 540px) {
+  .tabs-default:not(.tset-track):not(.tabstrip-mirror):not(:has(> :nth-child(4))) { align-items: stretch; }
+  .tabs-default:not(.tset-track):not(.tabstrip-mirror):not(:has(> :nth-child(4))) > .tab-default {
+    flex: 1 1 0; min-width: 0; white-space: normal; text-align: center; overflow-wrap: break-word;
+    padding: var(--sp-xs) var(--sp-2xs); line-height: 18px;
+    position: relative; justify-content: center;
+  }
+  /* Any badge or dot riding a wrapping tab (a count, a "new" dot, or a
+     .tab-badge) leaves the flow and perches on the tab's top-right edge, half
+     over the border, like a notification badge on an app icon. It adds no height
+     of its own, so the label keeps its two lines. */
+  .tabs-default:not(.tset-track):not(.tabstrip-mirror):not(:has(> :nth-child(4))) > .tab-default > :is(.ncount, .ndot, .tab-badge) {
+    position: absolute; top: 0; right: var(--sp-2xs); transform: translateY(-50%);
+    box-shadow: 0 0 0 2px var(--background-surface-primary);  /* knock-out ring so it reads over the border */
+    pointer-events: none;
+  }
+}
 .tab-default {
   border: 1px solid var(--border-primary);
   border-top-left-radius: var(--radius-sm); border-top-right-radius: var(--radius-sm);
@@ -3418,6 +3442,8 @@ input { font-family: inherit; }
 /* Group tabs: DS default tabs with a count or dot riding the label. */
 .ntabs { gap: 2px; }
 .ntab { display: inline-flex; align-items: center; gap: var(--sp-xs); }
+/* On a phone the badge anchors to the tab's corner: that rule is generic and
+   lives in app.css beside the "three tabs or fewer" wrap exception. */
 .ntab .ncount { height: 18px; }
 
 /* Flyout. Half the viewport on desktop, all of it on tablet. Enters with a
@@ -3437,6 +3463,19 @@ input { font-family: inherit; }
 .nfly-tabs { padding: 0 var(--sp-xl); flex: none; }
 .nfly-body { flex: 1; min-height: 0; overflow-y: auto; padding: var(--sp-md) var(--sp-xl) var(--sp-lg); }
 .nfly-foot { flex: none; display: flex; align-items: center; gap: var(--sp-md); padding: var(--sp-md) var(--sp-xl); border-top: 1px solid var(--divider-primary); }
+/* Phone: tighter gutters so rows get the width, a taller touch target on the
+   header buttons, a footer that wraps rather than squeezing its hint, and the
+   dynamic viewport so the footer isn't hidden behind the browser's own bar.
+   After the base rules above, on purpose: same specificity, later wins. */
+@media (max-width: 540px) {
+  .nfly { height: 100vh; height: 100dvh; }
+  .nfly-head { padding: var(--sp-md) var(--sp-md) var(--sp-xs); }
+  .nfly-head .icon-btn { min-width: 44px; min-height: 44px; display: inline-grid; place-items: center; }
+  .nfly-tabs { padding: 0 var(--sp-md); }
+  .nfly-body { padding: var(--sp-sm) var(--sp-md) var(--sp-md); }
+  .nfly-foot { flex-wrap: wrap; gap: var(--sp-2xs); padding: var(--sp-sm) var(--sp-md); padding-bottom: calc(var(--sp-sm) + env(safe-area-inset-bottom, 0px)); }
+  .nfly-foot .ovl-hint { flex: 1 1 100%; }
+}
 
 /* Group header + sections. */
 .ngroup-head { display: flex; align-items: center; gap: var(--sp-md); margin-bottom: var(--sp-sm); }
@@ -3473,6 +3512,10 @@ input { font-family: inherit; }
 .nrow-title { color: var(--foreground-primary); font-weight: 500; }
 .nrow.is-unread .nrow-title { font-weight: 600; }
 .nrow-detail { font-size: 13px; line-height: 1.45; color: var(--foreground-secondary); }
+/* A care-team note in the flyout: one line, then Show All. The base style is
+   the full text, so the resting state is never hidden by a clamp that failed. */
+.nrow-detail.is-clamped { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.nrow-showall { align-self: flex-start; font-size: 12px; line-height: 16px; margin-top: 2px; }
 .nrow-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3xs) var(--sp-2xs); margin-top: 2px; }
 .nrow-when { font-size: 12px; color: var(--foreground-secondary); font-weight: 400; white-space: nowrap; margin-left: var(--sp-3xs); }
 .nrow-src { font-size: 12px; color: var(--foreground-secondary); }
@@ -3906,6 +3949,10 @@ input { font-family: inherit; }
 .tip-list-row .attr-flag { margin-left: auto; }
 .attr-info { padding: 2px; margin-left: 2px; color: var(--foreground-secondary); vertical-align: middle; }
 .attrmodal-opt-name { display: inline-flex; align-items: center; gap: 2px; }
+/* The info button is a sibling of the name, never inside it: the name clips
+   (overflow:hidden, for the ellipsis) and would cut off the button's focus ring. */
+.attrmodal-opt-line { display: flex; align-items: center; gap: 2px; min-width: 0; }
+.attrmodal-opt-line > .attr-flag, .attrmodal-opt-line > .attr-info { flex: none; }
 .attrm-row-name .attr-flag { margin-left: 0; }
 .cam-name .attr-flag { margin-left: var(--sp-3xs); }
 .cam-checks { display: flex; flex-direction: column; gap: var(--sp-xs); }
@@ -4626,6 +4673,10 @@ body.is-col-resizing { cursor: col-resize; user-select: none; }
   font: inherit; font-size: 12px; font-weight: 600; color: var(--foreground-secondary); text-align: left; white-space: nowrap; }
 .in-th:hover { color: var(--foreground-primary); }
 .in-th.is-on { color: var(--foreground-primary); }
+/* Triggered Notifications can't sort when no note on the chart sent one. */
+.in-th:disabled { cursor: not-allowed; opacity: .5; }
+.in-th:disabled:hover { color: var(--foreground-secondary); }
+.in-form-notify { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-xs); }
 .in-th-ico { flex: none; color: var(--foreground-secondary); }
 .in-col-check { width: 44px; }
 /* Unread dot sits in the gap between the checkbox and the topic, so topics
@@ -4736,6 +4787,113 @@ body.is-col-resizing { cursor: col-resize; user-select: none; }
 /* Shrinking the pinned header must not make the browser "anchor" the page
    by scrolling it up — that would land back at the top and grow it again. */
 html:has(.cph--condensed), html:has(.chart-chrome) { overflow-anchor: none; }
+
+/* ================= Service progress rail =================
+   Under the chart tabs while a multi-step service is being worked: every
+   step, where you are, what's next. Cards carry elevation, never a border;
+   the step chips are the one place a hairline stays. */
+.sb-rail-wrap { padding-top: var(--sp-md); padding-bottom: var(--sp-lg); }
+.sb-rail {
+  background: var(--background-surface-primary); border-radius: var(--radius-md); box-shadow: var(--shadow-md);
+  padding: var(--sp-md) var(--sp-lg); display: flex; flex-direction: column; gap: var(--sp-md);
+}
+.sb-rail-head { display: flex; align-items: center; gap: var(--sp-sm); flex-wrap: wrap; }
+.sb-rail-ico { width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: var(--radius-sm); background: var(--background-surface-secondary); color: var(--foreground-secondary); }
+.sb-rail-titles { min-width: 0; }
+.sb-rail-title { font-size: 16px; line-height: 22px; font-weight: 600; color: var(--foreground-primary); }
+.sb-rail-sub { font-size: 13px; line-height: 18px; color: var(--foreground-secondary); }
+.sb-rail-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--sp-xs); }
+.sb-rail-steps > li { min-width: 0; }
+.sb-rail-step {
+  display: flex; align-items: center; gap: var(--sp-xs); text-align: left; cursor: pointer;
+  padding: var(--sp-xs) var(--sp-md) var(--sp-xs) var(--sp-xs); border-radius: 999px;
+  background: var(--background-surface-primary); border: 1px solid var(--border-primary);
+  font-family: var(--font-sans); color: var(--foreground-primary);
+}
+.sb-rail-step:hover:not(:disabled):not(.is-current) { background: var(--background-surface-secondary); }
+.sb-rail-step.is-current { background: var(--background-interactive-quaternary-active); border-color: var(--border-interactive-tertiary-selected); cursor: default; }
+.sb-rail-step.is-waiting { cursor: not-allowed; opacity: .7; }
+.sb-rail-num {
+  width: 24px; height: 24px; flex: none; display: grid; place-items: center; border-radius: 50%;
+  font-size: 12px; font-weight: 600; background: var(--background-surface-secondary); color: var(--foreground-secondary);
+}
+.sb-rail-step.is-current .sb-rail-num { background: var(--background-interactive-primary-default); color: var(--theme-fg-interactive); }
+.sb-rail-step.is-done .sb-rail-num { background: var(--background-system-success-light); color: var(--foreground-system-success-dark); }
+.sb-rail-text { display: flex; flex-direction: column; min-width: 0; }
+.sb-rail-name { font-size: 14px; line-height: 18px; font-weight: 600; }
+.sb-rail-state { font-size: 12px; line-height: 16px; color: var(--foreground-secondary); }
+.sb-rail-next {
+  display: flex; align-items: center; gap: var(--sp-sm); flex-wrap: wrap;
+  padding: var(--sp-sm) var(--sp-md); border-radius: var(--radius-sm);
+  background: var(--background-system-success-light); color: var(--foreground-system-success-dark);
+}
+.sb-rail-next-text { flex: 1 1 240px; min-width: 0; font-size: 14px; line-height: 20px; }
+@media (max-width: 540px) {
+  .sb-rail { padding: var(--sp-sm) var(--sp-md); }
+  /* One row of chips that scrolls, so a five-step service doesn't push the
+     page down. Every chip keeps Required or Optional; only the step you're on
+     keeps its state. */
+  .sb-rail-steps { flex-wrap: nowrap; overflow-x: auto; padding-bottom: var(--sp-3xs); }
+  .sb-rail-steps > li { flex: none; }
+  .sb-rail-step { white-space: nowrap; }
+  .sb-rail-step:not(.is-current) .sb-rail-st { display: none; }
+}
+
+/* Accordion, requirement tags, actions menu, and the link dialog. */
+.sb-rail.is-collapsed { gap: var(--sp-sm); }
+.sb-rail-toggle {
+  width: 32px; height: 32px; flex: none; display: grid; place-items: center; cursor: pointer;
+  border: none; border-radius: var(--radius-sm); background: var(--background-surface-secondary); color: var(--foreground-secondary);
+}
+.sb-rail-toggle:hover { background: var(--background-interactive-quaternary-hover); }
+.sb-rail-bar { height: 6px; border-radius: var(--radius-full); background: var(--background-surface-secondary); overflow: hidden; }
+.sb-rail-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--background-interactive-primary-default); transition: width var(--dur) var(--ease); }
+.sb-rail-req { font-weight: 600; color: var(--foreground-primary); }
+.sb-rail-req.is-opt { font-weight: 400; color: var(--foreground-secondary); }
+.sb-rail-step.is-optional { border-style: dashed; }
+.sb-actions { display: inline-flex; align-items: center; gap: var(--sp-xs); }
+.sb-actions-btn { display: inline-flex; align-items: center; gap: var(--sp-3xs); }
+.dd-opt:disabled { opacity: .5; cursor: not-allowed; }
+.dd-opt:disabled:hover { background: none; }
+.dd-sep { height: 1px; margin: var(--sp-3xs) 0; background: var(--divider-primary); }
+.sb-dlg-text { margin: 0 0 var(--sp-md); font-size: 14px; line-height: 20px; color: var(--foreground-primary); }
+.sb-dlg-fine { margin: var(--sp-sm) 0 0; font-size: 12px; line-height: 18px; color: var(--foreground-secondary); }
+.sb-flags { margin: var(--sp-3xs) 0 0; padding-left: var(--sp-lg); }
+.sb-link-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-3xs); max-height: 240px; overflow: auto; }
+.sb-link-row {
+  display: flex; align-items: flex-start; gap: var(--sp-sm); width: 100%; text-align: left; cursor: pointer;
+  padding: var(--sp-xs) var(--sp-sm); border-radius: var(--radius-sm); background: var(--background-surface-primary);
+  border: 1px solid var(--border-primary); font-family: var(--font-sans); font-size: 14px; line-height: 20px; color: var(--foreground-primary);
+}
+.sb-link-row:hover { background: var(--background-surface-secondary); }
+.sb-link-row.is-on { border-color: var(--border-interactive-tertiary-selected); background: var(--background-interactive-quaternary-active); }
+.sb-link-dot { width: 16px; height: 16px; flex: none; margin-top: 2px; border-radius: 50%; border: 2px solid var(--foreground-secondary); }
+.sb-link-row.is-on .sb-link-dot { border-color: var(--background-interactive-primary-default); box-shadow: inset 0 0 0 3px var(--background-surface-primary); background: var(--background-interactive-primary-default); }
+.sb-link-text { display: flex; flex-direction: column; min-width: 0; }
+.sb-link-sub { font-size: 12px; line-height: 18px; color: var(--foreground-secondary); }
+@media (max-width: 540px) { .sb-rail-head .sb-actions { width: 100%; justify-content: flex-end; } }
+
+.appt-draft { display: flex; flex-direction: column; gap: var(--sp-xs); }
+
+/* ===== Open service card: words left, buttons right, steps top to bottom ===== */
+.sb-inst-head { flex-wrap: wrap; gap: var(--sp-sm) var(--sp-md); justify-content: space-between; align-items: flex-start; }
+.sb-inst-info { flex: 1 1 260px; min-width: 0; }
+.sb-inst-name { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-xs); }
+.sb-inst-due { margin-top: var(--sp-3xs); }
+.sb-inst-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--sp-xs); margin-left: auto; max-width: 100%; }
+/* A label must never spill past its button: let it wrap instead. */
+.sb-inst-acts .btn { max-width: 100%; height: auto; min-height: 32px; white-space: normal; text-align: center; }
+.sb-rail-due { margin: var(--sp-3xs) 0; }
+.sb-inst-steps { margin-top: var(--sp-md); }
+.sb-inst-step { position: relative; padding: var(--sp-sm) 0; }
+.sb-inst-step + .sb-inst-step { border-top: none; }
+.sb-inst-ico { position: relative; z-index: 1; background: var(--background-surface-secondary); }
+.sb-inst-step::before, .sb-inst-step::after { content: ''; position: absolute; left: 9px; width: 2px; background: var(--border-primary); }
+.sb-inst-step::before { top: 0; height: calc(50% - 11px); }
+.sb-inst-step::after { top: calc(50% + 11px); bottom: 0; }
+.sb-inst-step:first-child::before, .sb-inst-step:last-child::after { display: none; }
+.sb-inst-step.is-done::after, .sb-inst-step.prev-done::before { background: var(--background-interactive-primary-default); }
+.appt-guest-lock { display: inline-grid; place-items: center; width: 24px; height: 24px; color: var(--foreground-secondary); }
 
 </style>
 </head>
@@ -6039,7 +6197,9 @@ function Toast({ toast, onClose }) {
       horizontally … For highly dynamic tab sets, consider a dropdown 'More'
       menu for overflow items"
 
-   So the strip never wraps. Whatever does not fit on one line moves into a
+   So the strip never wraps — except a set of three tabs or fewer on a phone
+   (540px and under), where the labels may wrap to two lines and nothing is
+   hidden (see the rule in app.css). Whatever does not fit on one line moves into a
    `More` menu, and picking from that menu promotes the tab to the front of the
    order so it is both visible and active — you should not have to go back into
    the menu to find where you just went.
@@ -6071,6 +6231,10 @@ function TabStrip({ tabs, active, onSelect, className }) {
     const avail = wrap.clientWidth;
     const widths = Array.prototype.map.call(mirror.children, c => c.offsetWidth);
     if (!widths.length) return;
+    /* The one exception to "never wraps" (app.css): on a phone, three tabs or
+       fewer all stay, sharing the row, with their labels wrapping to two lines.
+       Nothing moves into More. */
+    if (widths.length <= 3 && window.matchMedia('(max-width: 540px)').matches) { setVisible(widths.length); return; }
     const fit = budget => {
       let total = 0, n = 0;
       for (let i = 0; i < widths.length; i++) {
@@ -6460,6 +6624,7 @@ const CLIENT_MODULE_NAMES = [
   /* Documents services ask for (see 55-service-builder.jsx), and the
      client's Services page itself. */
   'Client Satisfaction Survey', 'Quality of Life Questionnaire',
+  'CalWORKs 3-Month Checklist', 'CalWORKs 6-Month Checklist', 'CalWORKs Annual Checklist',
   'CANS', 'Case Management Note', 'Care Coordination Note', 'Crisis Follow-Up Note', 'Engagement Session Note',
   'Hospital Discharge Follow-Up', 'Peer Support Note', 'Residential Check-In', 'Therapy Note',
   /* Reached from the header's Send Text dialog (Open Messages). */
@@ -7528,7 +7693,7 @@ function notifAll() {
     done: NSESSION.done[n.notification_id] || null,
     nudged: !!NSESSION.nudged[n.notification_id],
     draft: NSESSION.draft[n.notification_id] || null,
-  })).concat(noteNotifs(), typeof worklistNotifs === 'function' ? worklistNotifs() : []);
+  })).concat(noteNotifs(), typeof worklistNotifs === 'function' ? worklistNotifs() : [], typeof serviceNotifs === 'function' ? serviceNotifs() : []);
 }
 const _ts = iso => new Date(iso).getTime();
 /* Counted = it needs me: open tasks, unread urgent alerts, and unread
@@ -7667,6 +7832,8 @@ const TASK_ACTIONS = {
   incomplete: { primary: 'Continue Note', verb: null, more: [] },
   /* An unfinished residential worklist (52-residential.jsx). */
   worklist: { primary: 'Resume Worklist', verb: null, more: [] },
+  /* An open service with steps still to do (56-services-staff.jsx). */
+  service: { primary: 'Continue Service', verb: null, more: [] },
 };
 
 /* ---- Delivery preferences --------------------------------------------
@@ -7770,7 +7937,7 @@ function clientIdForPath(to) {
   if (!to) return null;
   /* A residential worklist puts one client in context at a time, exactly as
      a chart does — the header, its actions and every save belong to them. */
-  const m = match('/chart/:id', to) || match('/chart/:id/:module', to) || match('/residential/worklist/:wl/:id', to);
+  const m = match('/chart/:id', to) || match('/chart/:id/:module', to) || match('/chart/:id/services/:sid', to) || match('/residential/worklist/:wl/:id', to);
   return m ? m.id : null;
 }
 const ROUTE_LABELS = {
@@ -8081,10 +8248,6 @@ const CLINICAL_FORMS = [
    in context rather than adopting one. */
 const NAV_SECTIONS = [
   { key: 'home', label: 'Home', icon: 'home', to: '/' },
-  /* A client page, like a module: it opens in the chart in context, or on
-     the client picker. Services group a client's workflows (an intake, a
-     discharge) with their steps and deadlines; see 56-services-staff.jsx. */
-  { key: 'services', label: 'Services', icon: 'uiTaskListLTR', module: 'Services' },
   {
     key: 'clients', label: 'Clients', icon: 'clients',
     categories: [
@@ -8092,14 +8255,25 @@ const NAV_SECTIONS = [
       /* Internal Notes is a client page of its own (AX2-10730), placed where
          the navigation IA puts it. */
       { label: 'Client Management', items: ['Internal Notes', 'Demographic', 'Enrollment History', 'Programs', 'Payor Assignment', 'Patient Assignment', 'Engagement', 'Closure'] },
+      /* Services nest under Clients as another kind of document: a drawer with
+         its own children, the way Notes sits under Documents. The children are
+         the services this role may start (sbNavServices), flat and
+         alphabetical, each a starting point. There is no stand-in item for
+         the chart's Services tab: it is a tab, and no other drawer holds a
+         link that duplicates a picker. See 56-services-staff.jsx. */
+      { label: 'Services', items: [], dynamic: 'services' },
     ],
-    links: ['Client List', 'Prospective Client Management'],
+    /* Foster Home, Inpatient Module and Residential work across many clients
+       but are still about clients, so they live here rather than on a rail of
+       their own. They follow Prospective Client Management, alphabetical
+       among themselves. They are program shells and never adopt a client. */
+    links: ['Client List', 'Prospective Client Management', 'Foster Home', 'Inpatient Module', 'Residential'],
   },
   {
     key: 'documents', label: 'Documents', icon: 'documents',
     categories: [
       { label: 'Assessments', items: ['ACE', 'AIMS', 'ASAM', 'AUDIT', 'CALOCUS', 'CANS', 'CINA', 'CIWA', 'COWS', 'GAD-7', 'LOCUS', 'PC-PTSD', 'PCL5', 'PHQ', 'PRAPARE', 'SDOH', 'Suicide Risk Screening', 'WHO - Assist', 'Psychosocial Assessment Note', 'Psychiatric Evaluation'] },
-      { label: 'Notes', items: ['Progress Note', 'Case Management Note', 'Care Coordination Note', 'Crisis Follow-Up Note', 'Engagement Session Note', 'Hospital Discharge Follow-Up', 'Peer Support Note', 'Residential Check-In', 'Therapy Note', 'Group Note', 'Nurse Progress Note', 'Inpatient Note', 'Dynamic Progress Notes', 'Psychotherapy Progress Note', 'Encounter Entry'] },
+      { label: 'Notes', items: ['Progress Note', 'Case Management Note', 'Care Coordination Note', 'Crisis Follow-Up Note', 'Engagement Session Note', 'Hospital Discharge Follow-Up', 'Peer Support Note', 'Residential Check-In', 'Therapy Note', 'Group Note', 'Nurse Progress Note', 'Inpatient Note', 'Dynamic Progress Notes', 'Psychotherapy Progress Note', 'Encounter Entry', 'CalWORKs 3-Month Checklist', 'CalWORKs 6-Month Checklist', 'CalWORKs Annual Checklist'] },
       { label: 'Plans', items: ['Service Plan', 'Dynamic Service Plan', 'Discharge Plan', 'Crisis Prevention Plan', 'Crisis Intervention Relapse Plan', 'Support & Safety Plan', 'WRAP Meeting'] },
     ],
     links: ['Clinical Forms Search', 'Other Forms', 'Scanned Documents'],
@@ -8124,10 +8298,6 @@ const NAV_SECTIONS = [
     links: ['Announcement Centre', 'Daily Extract', 'Data Import', 'Encounter Form Management', 'Group Editor', 'HR', 'Patient/Employee Restriction', 'Program Management', 'Service Plan Field Manager', 'Specific Security', 'Support', 'User Interface Options'],
   },
 ];
-
-/* The second rail section — `Landing Pages` in the component. Program shells,
-   not client modules, so they never take a client with them. */
-const NAV_LANDING = ['Foster Home', 'Inpatient Module', 'Residential'];
 
 /* ---- Where every destination lives -------------------------------
    One map from a nav label to its section, so every page can draw the same
@@ -8195,7 +8365,9 @@ const PAGE_INDEX = (() => {
     (s.categories || []).forEach(cat => cat.items.forEach(i => add(i, s.label + ' › ' + cat.label)));
     (s.links || []).forEach(l => add(l, s.label));
   });
-  NAV_LANDING.forEach(l => add(l, 'Landing Pages'));
+  /* The chart's Services tab has no nav item of its own, but is still a page
+     to search for. */
+  add('Services', 'Clients');
   return out;
 })();
 
@@ -8716,7 +8888,7 @@ function AttributesOverlay({ client, onClose }) {
         <Checkbox checked={checked} disabled={on} onChange={() => {}} ariaLabel={a.name} presentational />
         <span className="attrm-glyph"><AttrGlyph attr={a} /></span>
         <span className="attrmodal-opt-text">
-          <span className="attrmodal-opt-name">{a.name}<AttrFlag attr={a} /><AttrInfo attr={a} /></span>
+          <span className="attrmodal-opt-line"><span className="attrmodal-opt-name">{a.name}</span><AttrFlag attr={a} /><AttrInfo attr={a} /></span>
           {(why || on) && <span className="attrmodal-opt-why">{on ? 'On this chart' : why}</span>}
         </span>
       </div>
@@ -9438,6 +9610,7 @@ function ChartChrome() {
    own categories expand in place. Only leaves navigate. */
 function LeftNav({ open, navRef }) {
   const guard = useGuard();
+  useServices();  /* the Services drawer lists live services */
   const path = usePath();
   const [section, setSection] = useState(null);
   const [cats, setCats] = useState({});
@@ -9446,6 +9619,9 @@ function LeftNav({ open, navRef }) {
      does not close the rail — the clinician's own "keep navigation open"
      expectation applies to every click, not just this one. */
   useEffect(() => { if (!open) setSection(null); }, [open]);
+  /* Every drawer starts closed, every time its section opens. Nothing inside
+     a menu stays expanded from the last visit. */
+  useEffect(() => { setCats({}); }, [section]);
 
   /* Only the flyout — the category panel beside the rail — behaves like a
      transient overlay. The rail itself never auto-closes; it is scoped to
@@ -9491,14 +9667,6 @@ function LeftNav({ open, navRef }) {
             );
           })}
         </div>
-        <div className="leftnav-divider" />
-        <div className="ln-body ln-landing">
-          {NAV_LANDING.map(l => (
-            <button key={l} className="ln-item ln-item--plain" onClick={() => { setSection(null); guard.go('/' + slugify(l)); }}>
-              <span className="ln-label">{l}</span>
-            </button>
-          ))}
-        </div>
       </div>
 
       {current && (
@@ -9519,6 +9687,13 @@ function LeftNav({ open, navRef }) {
                     {cat.items.map(i => (
                       <button key={i} className="ln-fly-link ln-fly-link--nested" onClick={() => { setSection(null); openModule(i); }}>{i}</button>
                     ))}
+                    {cat.dynamic === 'services' && (
+                      <div className="ln-svc-list" role="group" aria-label="Start a service">
+                        {sbNavServices().map(sv => (
+                          <button key={sv.service_id} className="ln-fly-link ln-fly-link--nested" onClick={() => { setSection(null); sbNavStart(guard, sv); }}>{sv.name}</button>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -11178,7 +11353,7 @@ function ServicePlanOverlay({ plan, client, preview, onClose, onOpenModule }) {
 const NCount = ({ n, className }) => <span className={'ncount' + (className ? ' ' + className : '')} aria-hidden="true">{n > 99 ? '99+' : n}</span>;
 const NDot = ({ tone, className }) => <span className={'ndot ndot--' + tone + (className ? ' ' + className : '')} aria-hidden="true" />;
 const NTag = ({ tone, children }) => <span className={'ntag' + (tone ? ' ntag--' + tone : '')}>{children}</span>;
-const GENERAL_ICON = { report: 'reports', announcement: 'chat', maintenance: 'admin', credential: 'shield', shift: 'calendar', worklist: 'uiTaskListLTR' };
+const GENERAL_ICON = { report: 'reports', announcement: 'chat', maintenance: 'admin', credential: 'shield', shift: 'calendar', worklist: 'uiTaskListLTR', service: 'uiTaskListLTR' };
 /* The production tab an item used to live under, as a short "type" label for
    filtering — so nothing a user could find before is unfindable now. */
 const notifType = n => { const t = n.source.split('›').pop().trim(); return t === 'Pending Notifications' ? 'Pended forms' : t; };
@@ -11263,7 +11438,7 @@ function NotifFlyout({ onClose }) {
         <div className="nfly-body"><NotifGroupView cat={tab} variant="flyout" onNavigate={onClose} /></div>
         <footer className="nfly-foot">
           <span className="ovl-hint">{tab === 'alert'
-            ? 'Open an alert to review it. Mark client alerts as read from All Notifications.'
+            ? 'Read a care-team note and mark it as read to clear it. Other client alerts are marked read from All Notifications.'
             : 'Showing what’s open. Filters and bulk actions are on the page.'}</span>
           <span className="spacer" />
           <Button variant="ghost" onClick={() => goPage(tab)}>All Notifications <Icon name="chevronRight" size={14} /></Button>
@@ -11290,8 +11465,10 @@ function NotifGroupView({ cat, variant, onNavigate, filter, sel, setSel }) {
     <div className="ngroup-head">
       <span className="ngroup-blurb">{NOTIF_GROUP[cat].blurb}</span>
       <span className="spacer" />
-      {/* Client alerts are marked read one by one, deliberately — and never
-          from the flyout, which is a quick look, not a review. */}
+      {/* Client alerts are marked read one by one, deliberately — never in
+          bulk from the flyout, which is a quick look, not a review. A
+          care-team note is the one exception: it is read in place there, and
+          its own menu has Mark as Read. */}
       {(cat === 'general' || (cat === 'alert' && page)) && (
         <Button size="sm" variant="ghost" disabled={!unread.length} onClick={() => setNotifRead(unread.map(n => n.notification_id), true)}>
           <Icon name="check" size={14} /> Mark All as Read{unread.length ? ' (' + unread.length + ')' : ''}
@@ -11378,6 +11555,22 @@ function NotifRow({ n, variant, onNavigate, selectable, selected, onSelect }) {
   const inChart = variant === 'chart';
   const showClient = c && !inChart;
   const icon = GENERAL_ICON[n.kind] || (n.kind === 'shift-change' ? 'calendar' : 'bell');   // rows with no client
+  /* In the flyout a care-team note shows one line, with Show All when there is
+     more. Reading is the point of a read receipt, so the full text is one
+     click away, in place — no trip to the chart just to read it. Measured, not
+     guessed: a short note has nothing to expand. */
+  const clamp = variant === 'flyout' && n.kind === 'client-note';
+  const [open, setOpen] = useState(false);
+  const [long, setLong] = useState(false);
+  const detailRef = useRef(null);
+  React.useLayoutEffect(() => {
+    const el = detailRef.current;
+    if (!clamp || !el) return;
+    const measure = () => { if (!open) setLong(el.scrollHeight > el.clientHeight + 1); };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [clamp, open, n.detail]);
   return (
     <article className={'nrow nrow--' + variant + (dot ? ' is-unread' : '') + (n.urgent ? ' is-urgent' : '') + (selected ? ' is-selected' : '')}>
       {selectable && <span className="nrow-check"><Checkbox checked={selected} onChange={onSelect} ariaLabel={'Select ' + n.title} /></span>}
@@ -11391,7 +11584,10 @@ function NotifRow({ n, variant, onNavigate, selectable, selected, onSelect }) {
           <span className="nrow-title">{n.title}</span>
           <span className="nrow-when">{notifAgoShort(n.created)}</span>
         </div>
-        <div className="nrow-detail">{n.detail}</div>
+        <div ref={detailRef} className={'nrow-detail' + (clamp && !open ? ' is-clamped' : '')}>{n.detail}</div>
+        {clamp && (long || open) && (
+          <button type="button" className="lnk nrow-showall" aria-expanded={open} onClick={() => setOpen(o => !o)}>{open ? 'Show Less' : 'Show All'}</button>
+        )}
         {/* Only what changes the next step: the follow-up window, a due date,
             Important, coverage. Urgency is carried by position, the red dot
             and the CTA — no "Urgent"/"Action needed" labels. Who sent it and
@@ -11400,7 +11596,6 @@ function NotifRow({ n, variant, onNavigate, selectable, selected, onSelect }) {
           const tags = [
             win && <NTag key="w" tone={win.tone}>{win.label}</NTag>,
             due && <NTag key="d" tone={due.tone}>{due.label}</NTag>,
-            n.kind === 'client-note' && <NTag key="i" tone={importanceTone(n.importance)}>{n.importance} priority</NTag>,
             n.delegated_from && <NTag key="c" tone="info">Covering for {sName(n.delegated_from)}</NTag>,
             n.kind === 'report' && <NTag key="r" tone={n.status === 'Error' ? 'danger' : 'good'}>{n.status}</NTag>,
             variant === 'page' && <span key="s" className="nrow-src">{[n.from_staff_id ? sName(n.from_staff_id) : n.feed, notifType(n)].filter(Boolean).join(' · ')}</span>,
@@ -11440,6 +11635,10 @@ function NotifActions({ n, client, variant, onNavigate, openChart }) {
     /* One row per unfinished worklist, not per client: it is one task. */
     primary = { label: TASK_ACTIONS.worklist.primary, onClick: () => { onNavigate && onNavigate(); resumeWorklist(guard, n.worklist_id); } };
     more.push({ label: 'Discard Worklist…', onClick: () => setMode('wl-discard') });
+  } else if (n.category === 'task' && n.kind === 'service') {
+    /* One row per open service, resolved by finishing it: no Dismiss. */
+    primary = { label: n.ready ? 'Complete Service' : TASK_ACTIONS.service.primary, onClick: () => { onNavigate && onNavigate(); guard.go('/chart/' + n.client_id + '/services/' + n.instance_id, { client: n.client_id }); } };
+    if (chartItem) more.push(chartItem);
   } else if (n.category === 'task') {
     const A = TASK_ACTIONS[n.kind] || {};
     primary = { label: A.primary, onClick: () => (A.opens ? openDoc(n.link, 'review') : n.kind === 'incomplete' ? openDoc(n.link, 'draft') : n.kind === 'appt-request' ? done('accepted', 'Appointment accepted', n.slot + ' · added to the schedule')
@@ -11470,8 +11669,19 @@ function NotifActions({ n, client, variant, onNavigate, openChart }) {
         : n.kind === 'assignment' || n.kind === 'follow-up' ? (variant === 'chart' ? null : { label: 'Open Chart', onClick: openChart })
         : n.start_note ? (n.draft ? { label: 'Continue Note', onClick: () => openDoc(n.draft, 'new') } : { start: true })
         : { label: 'Open', onClick: openModule };
+      /* A note sent to the care team is a read receipt, so it can't be
+         dismissed unread. In the flyout, Mark as Read is the way to clear it:
+         it records the read and takes the note off the list in one step. On
+         the page and the chart there is a Mark as Read button already, so
+         Dismiss just waits for it. */
+      const noteUnread = n.kind === 'client-note' && !n.read;
+      if (noteUnread && variant === 'flyout') more.push({ label: 'Mark as Read', onClick: () => {
+        setNotifRead(n.notification_id, true);
+        done('read', 'Marked as read', n.title + (client ? ' · ' + client.name : ''));
+      } });
       if (chartItem && (!primary || primary.label !== 'Open Chart')) more.push(chartItem);
-      more.push({ label: 'Dismiss', onClick: () => done('dismissed', 'Dismissed', n.title) });
+      if (!noteUnread) more.push({ label: 'Dismiss', onClick: () => done('dismissed', 'Dismissed', n.title) });
+      else if (variant !== 'flyout') more.push({ label: 'Dismiss', disabled: true, reason: 'Mark it as read first. A note sent to the care team needs a read receipt.' });
     }
   } else {
     if (n.kind === 'report') primary = n.status === 'Error'
@@ -12257,7 +12467,7 @@ function AppointmentsQV({ view, client, preview }) {
             <tr key={a.appointment_id}>
               <td><RecLink preview={preview} onOpen={open}>{fmtDate(a.date)}</RecLink></td>
               <td>{a.start_time ? noteTime('0000-00-00T' + a.start_time) : '—'}{a.duration_minutes ? <div className="cell-sub">{a.duration_minutes} min</div> : null}</td>
-              <td className="wrap">{a.appointment_reason || a.type || '—'}</td>
+              <td className="wrap">{a.appointment_reason || a.type || '—'}{a.service_id && sbServiceById(a.service_id) ? <div className="cell-sub">{sbServiceById(a.service_id).name}</div> : null}</td>
               <td>{a.staff_id === ME.id ? 'You' : sName(a.staff_id)}</td>
               <td className="wrap">{a.site_id ? siteName(a.site_id) : '—'}{a.place_of_service && <div className="cell-sub">{a.place_of_service}</div>}</td>
               <td>{a.meeting_type || '—'}</td>
@@ -13585,9 +13795,12 @@ function AiDue({ client, onGo }) {
    (#internal-notes-history, #internal-notes-input).
 
    History follows the story:
-   - Columns: a selection checkbox, Topic, Notes, Importance, Deleted,
-     Create Info, Update Info, Action. Importance is plain text. Rows all
-     look the same; the only fill is the selected-row state.
+   - Columns: a selection checkbox, Triggered Notifications, Topic, Notes,
+     Importance, Deleted, Create Info, Update Info, Action. Importance is
+     plain text. Rows all look the same; the only fill is the selected-row
+     state. Triggered Notifications is the first sort on offer (notes that
+     notified the care team come to the top) and is disabled when no note
+     here did.
    - Newest first. Every column but the checkbox and Action sorts: first
      click (dates and Importance descending, text ascending), second click
      reverses, third returns to newest first. Importance sorts by rank.
@@ -13597,10 +13810,15 @@ function AiDue({ client, onGo }) {
      Clear Filters. These follow production's CRM › Prospective Clients:
      with two or more rows checked, the search and filters give way to the
      bulk buttons, in the same place.
-   - The Action cell is the Select menu: Edit and Delete. Delete is a soft
-     delete, as in production; the UI says "deleted", never "expired".
+   - The Action cell is the Select menu: Edit, Mark as Read (only on a note
+     sent to you and still unread) and Delete. Delete is a soft delete, as in
+     production; the UI says "deleted", never "expired".
+   - An unread care-team note can't be deleted until it is read, so the read
+     receipt can't be erased. A bulk delete says how many were skipped and
+     deletes the rest.
 
-   Input: Importance, Topic and Notes, all required. The client comes from
+   Input: Importance, Topic and Notes, all required, and Notify Care Team
+   (off by default; set when the note is first saved). The client comes from
    the page, never from a field or from whatever is behind a dialog.
 
    State (search, filters, sort, page) lasts while you stay on the page.
@@ -13614,11 +13832,12 @@ const IN_PAGE_SIZES = [5, 10, 15, 20, 50, 100];
 const IN_IMP_RANK = { Critical: 4, High: 3, Medium: 2, Low: 1 };
 const IN_F0 = { q: '', importance: '', topic: '' };
 const IN_SORT0 = { by: null, dir: 'desc' };            // newest first by create date
-const IN_FIRST_DESC = ['at', 'updated', 'importance']; // these start descending
-const IN_BLANK = { id: null, importance: '', topic: '', body: '' };
+const IN_FIRST_DESC = ['notify', 'at', 'updated', 'importance']; // these start descending
+const IN_BLANK = { id: null, importance: '', topic: '', body: '', notify: false };
 const inWho = id => (id === ME.id ? ME.name : sName(id));
 const inStamp = iso => fmtDate(iso.slice(0, 10)) + ' ' + noteTime(iso);
 const IN_SORT_KEY = {
+  notify: n => (n.notify_team ? 1 : 0),
   topic: n => (n.topic || '').toLowerCase(),
   body: n => (n.body || '').toLowerCase(),
   importance: n => IN_IMP_RANK[n.importance] || 0,
@@ -13702,11 +13921,14 @@ function InternalNotesPage({ client }) {
   const q = f.q.trim().toLowerCase();
   const filterOn = !!(q || f.importance || f.topic);
   const base = all.filter(n => showDeleted || !n.deleted);
+  /* Triggered Notifications is only a sort when some note here triggered one. */
+  const hasNotify = base.some(n => n.notify_team);
+  const sortBy = sort.by === 'notify' && !hasNotify ? null : sort.by;
   const list = base.filter(n => (!f.importance || n.importance === f.importance)
     && (!f.topic || n.topic === f.topic)
     && (!q || [n.topic, n.body, n.importance, inWho(n.author_staff_id)].some(v => String(v || '').toLowerCase().indexOf(q) !== -1)))
     .sort((a, b) => {
-      const key = IN_SORT_KEY[sort.by];
+      const key = IN_SORT_KEY[sortBy];
       if (key) { const x = key(a), y = key(b); const d = x < y ? -1 : x > y ? 1 : 0; if (d) return sort.dir === 'asc' ? d : -d; }
       return b.timestamp.localeCompare(a.timestamp);
     });
@@ -13751,7 +13973,7 @@ function InternalNotesPage({ client }) {
       inToast(guard, client, 1, 'updated');
       returnTo.current = draft.id;
     } else {
-      addNote(client, { body: draft.body.trim(), topic: draft.topic, importance: draft.importance, notify: false });
+      addNote(client, { body: draft.body.trim(), topic: draft.topic, importance: draft.importance, notify: draft.notify });
       inToast(guard, client, 1, 'added');
       /* The new note is at the top of the default order: show it. */
       setSort(IN_SORT0); setPage(0); setSel([]);
@@ -13760,7 +13982,7 @@ function InternalNotesPage({ client }) {
   };
   const cancel = () => { if (draft.id) returnTo.current = draft.id; clearForm(); };
   const startEdit = n => {
-    setDraft({ id: n.note_id, importance: n.importance || '', topic: n.topic || '', body: n.body || '' });
+    setDraft({ id: n.note_id, importance: n.importance || '', topic: n.topic || '', body: n.body || '', notify: !!n.notify_team });
     setTried(false);
     /* After the Select menu has closed and handed focus back to its
        button: then move to the form's first field. */
@@ -13778,14 +14000,20 @@ function InternalNotesPage({ client }) {
     setSel([]); setConfirm(null);
     inToast(guard, client, notes.length, 'deleted');
   };
+  /* Reading a note you were sent is how you clear it: here, in the flyout, or
+     in the chart's Client Notes thread. All of them set the same read state. */
+  const markRead = n => {
+    setNoteRead(n.note_id, true);
+    guard.setToast({ status: 'success', title: 'Marked as read', detail: n.topic + ' · ' + client.displayName });
+  };
 
   /* ---- Table pieces */
   /* A plain function, not a component, so the header keeps focus on re-sort. */
-  const sortTh = (k, label) => {
-    const on = sort.by === k;
+  const sortTh = (k, label, disabled, why) => {
+    const on = sortBy === k;
     return (
       <th key={k} aria-sort={on ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
-        <button type="button" className={'in-th' + (on ? ' is-on' : '')} onClick={() => toggleSort(k)}>
+        <button type="button" className={'in-th' + (on ? ' is-on' : '')} disabled={disabled} title={disabled ? why : undefined} onClick={() => toggleSort(k)}>
           {label}<Icon name={on ? (sort.dir === 'asc' ? 'chevronUp' : 'chevronDown') : 'sort'} size={14} className="in-th-ico" />
         </button>
       </th>
@@ -13836,6 +14064,9 @@ function InternalNotesPage({ client }) {
                     ariaLabel={allOn ? 'Clear selection' : 'Select all ' + selectable.length + ' notes on this page'}
                     onChange={v => setSel(v ? selectable.map(n => n.note_id) : [])} />
                 </th>
+                {/* First, so it is the first sort on offer: notes that sent a
+                    notification come to the top. Off when none did. */}
+                {sortTh('notify', 'Triggered Notifications', !hasNotify, 'No note for this client triggered a notification.')}
                 {sortTh('topic', 'Topic')}
                 {sortTh('body', 'Notes')}
                 {sortTh('importance', 'Importance')}
@@ -13852,6 +14083,7 @@ function InternalNotesPage({ client }) {
                       <td className="in-col-check">
                         {!n.deleted && <Checkbox checked={on} ariaLabel={'Select the ' + n.topic + ' note from ' + fmtDate(n.timestamp.slice(0, 10))} onChange={v => toggle(n.note_id, v)} />}
                       </td>
+                      <td>{n.notify_team ? 'Yes' : 'No'}</td>
                       {/* The header badge counts notes sent to the care team
                           that this user hasn't read; the same red dot marks
                           each one here so it can be found. */}
@@ -13864,7 +14096,7 @@ function InternalNotesPage({ client }) {
                       <td>{n.deleted ? 'Yes' : 'No'}</td>
                       <td className="in-col-info">{inStamp(n.timestamp)} by {inWho(n.author_staff_id)}</td>
                       <td className="in-col-info">{n.updated_at ? inStamp(n.updated_at) + ' by ' + inWho(n.updated_by_staff_id) : ''}</td>
-                      <td className="in-col-act"><InNoteMenu note={n} onEdit={() => startEdit(n)} onDelete={() => setConfirm({ notes: [n] })} /></td>
+                      <td className="in-col-act"><InNoteMenu note={n} onEdit={() => startEdit(n)} onMarkRead={() => markRead(n)} onDelete={() => setConfirm({ notes: [n] })} /></td>
                     </tr>
                   );
                 })}
@@ -13905,6 +14137,18 @@ function InternalNotesPage({ client }) {
             <textarea className={'ta in-text' + (tried && errs.body ? ' invalid' : '')} rows={3} value={draft.body} aria-label="Notes"
               placeholder="Please input..." onChange={e => set('body', e.target.value)} />
           </Field>
+          {/* Notifying has a cost, so it is a choice made here, where the note
+              is written: it adds to every care-team member's count until they
+              mark it read. It is set when the note is first saved. */}
+          <div className="in-form-notify">
+            <span className="cn-imp-opt">
+              <Checkbox checked={draft.notify} disabled={!!draft.id} onChange={v => set('notify', v)} label="Notify Care Team" />
+              <Tooltip wide label={NOTIFY_TEAM_TIP}>
+                <button type="button" className="icon-btn cn-imp-info" aria-label={'About notifying the care team: ' + NOTIFY_TEAM_TIP}><Icon name="info" size={15} /></button>
+              </Tooltip>
+            </span>
+            {!!draft.id && <span className="ovl-hint">Set when the note was first saved.</span>}
+          </div>
           <div className="in-form-acts">
             <Button variant="primary" onClick={save}>{draft.id ? 'Update' : 'Save'}</Button>
             <Button variant="secondary" onClick={draft.id ? cancel : clearForm}>{draft.id ? 'Cancel' : 'Reset'}</Button>
@@ -13914,15 +14158,36 @@ function InternalNotesPage({ client }) {
 
       {confirm && (() => {
         const k = confirm.notes.length, one = k === 1;
+        /* Notify Care Team is a person deciding a note matters enough to
+           interrupt someone, and the read receipt is how a care team checks
+           it landed. So an unread note can't be deleted at all, and there is
+           nothing dangerous left to warn about: the dialog says what will and
+           won't happen, plainly, with no warning banner. Same test as the red
+           dot in the table. */
+        const blocked = confirm.notes.filter(noteNeedsRead);
+        const deletable = confirm.notes.filter(n => !noteNeedsRead(n));
+        const u = blocked.length, r = deletable.length;
+        const question = one
+          ? 'Delete the ' + confirm.notes[0].topic + ' note for ' + client.name + '? It will be hidden from the notes list. Check Show Deleted Notes to see it again.'
+          : 'Delete ' + k + ' notes for ' + client.name + '? They will be hidden from the notes list. Check Show Deleted Notes to see them again.';
+        /* Nothing selected can be deleted: explain, with one way out. */
+        if (!r) return (
+          <Overlay size="sm" title={one ? 'Unread Note' : 'Unread Notes'} onClose={() => setConfirm(null)}
+            footer={<Button variant="primary" onClick={() => setConfirm(null)}>Close</Button>}>
+            <p className="in-confirm">{one
+              ? 'The ' + confirm.notes[0].topic + ' note is unread and must be read before deleting. Mark it as read from its Select menu, then delete it.'
+              : 'All ' + k + ' of these notes are unread and must be read before deleting. Mark them as read from their Select menus, then delete them.'}</p>
+          </Overlay>
+        );
         return (
-          <Overlay size="sm" title={one ? 'Delete Note' : 'Delete Notes'} onClose={() => setConfirm(null)}
+          <Overlay size="sm" title={one && !u ? 'Delete Note' : 'Delete Notes'} onClose={() => setConfirm(null)}
             footer={<React.Fragment>
               <Button variant="secondary" onClick={() => setConfirm(null)}>Cancel</Button>
-              <Button variant="primary" onClick={() => doDelete(confirm.notes)}>{one ? 'Delete' : 'Delete ' + k}</Button>
+              <Button variant="primary" onClick={() => doDelete(deletable)}>{!u && one ? 'Delete' : 'Delete ' + r}</Button>
             </React.Fragment>}>
-            <p className="in-confirm">{one
-              ? 'Delete the ' + confirm.notes[0].topic + ' note for ' + client.name + '? It will be hidden from the notes list. Check Show Deleted Notes to see it again.'
-              : 'Delete ' + k + ' notes for ' + client.name + '? They will be hidden from the notes list. Check Show Deleted Notes to see them again.'}</p>
+            <p className="in-confirm">{u
+              ? u + ' of these ' + k + ' notes ' + (u === 1 ? 'is' : 'are') + ' unread and must be read before deleting. Are you sure you want to delete the other ' + (r === 1 ? 'note' : r + ' notes') + '?'
+              : question}</p>
           </Overlay>
         );
       })()}
@@ -13931,7 +14196,7 @@ function InternalNotesPage({ client }) {
 }
 
 /* The Action cell is the Select menu, as in other AxiomEHR tables. */
-function InNoteMenu({ note, onEdit, onDelete }) {
+function InNoteMenu({ note, onEdit, onMarkRead, onDelete }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null), menuRef = useRef(null);
   useOutside([ref, menuRef], () => setOpen(false));
@@ -13946,6 +14211,7 @@ function InNoteMenu({ note, onEdit, onDelete }) {
         <FloatMenu anchorRef={ref} menuRef={menuRef} className="dd-menu" role="menu" minWidth={140} align="right" onClose={() => setOpen(false)}>
           <div className="dd-list">
             <button type="button" role="menuitem" className="dd-opt" onClick={pick(onEdit)}>Edit</button>
+            {noteNeedsRead(note) && <button type="button" role="menuitem" className="dd-opt" onClick={pick(onMarkRead)}>Mark as Read</button>}
             {!note.deleted && <button type="button" role="menuitem" className="dd-opt" onClick={pick(onDelete)}>Delete</button>}
           </div>
         </FloatMenu>
@@ -14436,41 +14702,56 @@ function ClientPicker({ heading, clients, onPick, emptyText }) {
   );
 }
 
-function ModulePage({ slug }) {
+function ModulePage({ slug, svcId }) {
   const guard = useGuard();
+  useServices();
   const [q, setQ] = useState('');
   const searchRef = useRef(null);
-  const name = CLIENT_MODULES[slug] || 'Module';
+  /* `svcId`: a service picked in the left nav that the chart in context (or no
+     chart at all) can't start. Only clients it fits are listed. */
+  const svc = svcId ? sbServiceById(svcId) : null;
+  const svcCfg = svc ? (sbVersionAt(svc, TODAY_ISO) || sbLatest(svc)).config : null;
+  const fits = c => !svcCfg || sbEligibility(svcCfg, ME.id, c).ok;
+  const current = guard.client;
+  const why = svc && current ? sbEligibility(svcCfg, ME.id, current).fails.filter(f => f.key === 'client' || f.key === 'programs').map(f => f.text) : [];
+  const name = svc ? svc.name : CLIENT_MODULES[slug] || 'Module';
   /* Focus the search, but not with autoFocus — that scrolls the page down to
      the input on mount and hides the page header. */
   useEffect(() => { if (searchRef.current) searchRef.current.focus({ preventScroll: true }); }, [slug]);
 
-  const matches = c => !q || (c.name + ' ' + c.mrn + ' ' + c.client_id + ' ' + c.program).toLowerCase().indexOf(q.toLowerCase()) !== -1;
+  const matches = c => fits(c) && (!q || (c.name + ' ' + c.mrn + ' ' + c.client_id + ' ' + c.program).toLowerCase().indexOf(q.toLowerCase()) !== -1);
   const direct = CASELOAD.direct.filter(matches);
   const indirect = CASELOAD.indirect.filter(matches);
   /* The rest of the agency only appears when searched for, and opening one
      asks for a Client Access Request. */
   const others = q.trim() ? CLIENTS.filter(c => c.access && matches(c)) : [];
-  const open = c => guard.setClient(c.client_id, { to: '/chart/' + c.client_id + '/' + slug });
+  const open = c => guard.setClient(c.client_id, { to: '/chart/' + c.client_id + '/' + slug + (svc ? '/' + svcId : '') });
 
   return (
     <div className="page">
       {/* The nav's own trail: Documents › PHQ, Clients › Allergy. */}
-      <Breadcrumbs items={navTrail(name)} />
+      <Breadcrumbs items={svc ? [{ label: 'Clients', to: '/clients' }, { label: 'Services', to: '/module/services' }, { label: name }] : navTrail(name)} />
       <div className="page-head-row">
-        <div><h1 className="page-title">{name}</h1><div className="page-sub">No client selected</div></div>
+        <div><h1 className="page-title">{name}</h1><div className="page-sub">{svc && current ? 'Active client: ' + current.name : 'No client selected'}</div></div>
       </div>
-      <Panel title={`Select a Client to Open ${name}`}>
+      {svc && current && (
+        <div className="chc-note chc-note--warn" role="status"><Icon name="warn" size={15} />
+          <div><b>{name} isn’t available for your current active client.</b> {why.length ? why.join(' ') + ' ' : ''}Please select a new client.</div>
+        </div>
+      )}
+      <Panel title={svc ? `Select a Client to Start ${name}` : `Select a Client to Open ${name}`}>
         <div className="picker">
           <div className="picker-search">
             <Icon name="search" size={18} />
             <input ref={searchRef} value={q} onChange={e => setQ(e.target.value)}
-              placeholder={`Search your caseload to open ${name}…`} aria-label={'Search clients to open ' + name} />
+              placeholder={svc ? `Search clients who can start ${name}…` : `Search your caseload to open ${name}…`} aria-label={'Search clients to open ' + name} />
             {q && <button className="icon-btn" aria-label="Clear search" onClick={() => setQ('')}><Icon name="close" size={15} /></button>}
           </div>
-          <div className="picker-scope">Showing your assigned clients only — {CASELOAD.direct.length} direct, {CASELOAD.indirect.length} indirect.</div>
-          <ClientPicker heading="Direct Caseload" clients={direct} onPick={open} emptyText={`No direct-caseload clients match “${q}”.`} />
-          <ClientPicker heading="Indirect Caseload" clients={indirect} onPick={open} emptyText={`No indirect-caseload clients match “${q}”.`} />
+          <div className="picker-scope">{svc
+            ? `Showing only your assigned clients this service fits — ${CASELOAD.direct.filter(fits).length} direct, ${CASELOAD.indirect.filter(fits).length} indirect.`
+            : `Showing your assigned clients only — ${CASELOAD.direct.length} direct, ${CASELOAD.indirect.length} indirect.`}</div>
+          <ClientPicker heading="Direct Caseload" clients={direct} onPick={open} emptyText={svc && !q ? 'No direct-caseload clients can start this service.' : `No direct-caseload clients match “${q}”.`} />
+          <ClientPicker heading="Indirect Caseload" clients={indirect} onPick={open} emptyText={svc && !q ? 'No indirect-caseload clients can start this service.' : `No indirect-caseload clients match “${q}”.`} />
           {others.length > 0 && <ClientPicker heading="Outside Your Caseload · Access Request Needed" clients={others} onPick={open} emptyText="" />}
         </div>
       </Panel>
@@ -15536,7 +15817,7 @@ function AttributeLibraryOverlay({ onClose }) {
                     <Checkbox checked={checked} disabled={!!have} onChange={() => {}} ariaLabel={c.name} presentational />
                     <span className="attrm-glyph"><AttrGlyph attr={c} /></span>
                     <span className="attrmodal-opt-text">
-                      <span className="attrmodal-opt-name">{c.name}<AttrFlag attr={c} /><AttrInfo attr={c} /></span>
+                      <span className="attrmodal-opt-line"><span className="attrmodal-opt-name">{c.name}</span><AttrFlag attr={c} /><AttrInfo attr={c} /></span>
                       {have && <span className="attrmodal-opt-why">{have.status === 'Inactive' ? 'In your list, inactive' : 'In your list'}</span>}
                     </span>
                   </div>
@@ -15814,8 +16095,8 @@ const MODULE_SPECS = {
   'Appointments': {
     noun: 'Appointment',
     rows: c => getAppointments(c).slice().sort((a, b) => String(b.date).localeCompare(String(a.date))),
-    cols: [['Date', r => fmtDate(r.date)], ['Time', r => r.start_time ? noteTime('0000-00-00T' + r.start_time) : '—'], ['Reason', r => r.appointment_reason],
-      ['With', r => sName(r.staff_id)], ['Meeting', r => r.meeting_type], ['Status', r => r.completion_status]],
+    cols: [['Date', r => fmtDate(r.date)], ['Time', r => r.start_time ? noteTime('0000-00-00T' + r.start_time) : '—'], ['Reason', r => r.appointment_reason + (r.service_id && sbServiceById(r.service_id) ? ' · ' + sbServiceById(r.service_id).name : '')],
+      ['With', r => sName(r.staff_id)], ['Meeting', r => r.meeting_type], ['Status', r => r.completion_status], ['', r => <ApptNoShowButton a={r} />]],
     fields: [
       { key: 'date', label: 'Date', type: 'date', required: true, def: () => isoOf(addDays(TODAY, 7)) },
       { key: 'time', label: 'Time', type: 'select', options: NOTE_TIMES, required: true },
@@ -16883,10 +17164,29 @@ const toMin = t => { const [hm, ap] = t.split(' '); let [h, m] = hm.split(':').m
 const fromMin = m => { const h = Math.floor(m / 60) % 24, mm = m % 60; return ((h % 12) || 12) + ':' + String(mm).padStart(2, '0') + (h < 12 ? ' AM' : ' PM'); };
 const TRANSPORT = ['Not needed', 'Client arranges own', 'Agency van', 'Bus pass', 'Rideshare voucher'];
 const FREQUENCY = ['Does not repeat', 'Daily', 'Weekly', 'Every 2 weeks', 'Monthly'];
-function ScheduleAppointmentOverlay({ client, onClose, onScheduled }) {
+/* `lockClient`: opened from a chart, the client in context is always on the
+   guest list and can't be taken off it. Others can be added and removed, but
+   decoupling the appointment from the chart you are in is too easy a mistake.
+   The calendar (no client in context) will pass false and add anyone. */
+function ScheduleAppointmentOverlay({ client, onClose, onScheduled, lockClient = true }) {
   const guard = useGuard();
   const nowSlot = () => { const d = new Date(); const m = Math.min(19 * 60, Math.max(7 * 60, Math.ceil((d.getHours() * 60 + d.getMinutes()) / 15) * 15)); return fromMin(m); };
   const [f, setF] = useState({ staff: ME.name, date: isoOf(TODAY), start: '', duration: '30', site: '', reason: '', meeting: '', room: '', transport: '', inRoom: false, comments: '', reminder: true, frequency: FREQUENCY[0] });
+  /* An appointment stands on its own. Choosing a service is optional and only
+     governs documentation: with one chosen, you can also start a draft note
+     for it. Booking a step of a workflow (onScheduled) is already governed by
+     that service, so the field isn't asked. */
+  const svcOffered = onScheduled ? [] : sbOffered({ client, date: f.date }).offered;
+  const svcDocs = id => { const sv = id && sbServiceById(id); if (!sv) return []; const ver = sbVersionAt(sv, f.date) || sbLatest(sv);
+    return ver.config.steps.filter(x => x.kind === 'Document' && sbIsNoteDoc(x.name)).map(x => x.name).filter((n, i, a) => a.indexOf(n) === i); };
+  const pickService = v => setF(x => ({ ...x, service: v, draft: false, draftDoc: svcDocs(v)[0] || '', draftSvc: false }));
+  const chosenSvc = f.service ? sbServiceById(f.service) : null;
+  const isWorkflow = sbIsWorkflow(chosenSvc);
+  /* A draft of either kind makes "delete if no-show" meaningful. It starts on. */
+  const anyDraft = !!(f.service && (isWorkflow ? f.draftSvc : f.draft && f.draftDoc));
+  const svcLabel = sv => sv.name;
+  const svcSub = sv => { const c = (sbVersionAt(sv, f.date) || sbLatest(sv)).config;
+    return c.steps.length > 1 ? 'Workflow · ' + c.steps.length + ' steps' : (c.steps[0] ? c.steps[0].name : '') + (c.duration_min ? ' · ' + c.duration_min + ' min' : ''); };
   const [guests, setGuests] = useState([client]);
   const [gq, setGq] = useState('');
   const [tried, setTried] = useState(false);
@@ -16907,11 +17207,29 @@ function ScheduleAppointmentOverlay({ client, onClose, onScheduled }) {
     setTried(true);
     if (Object.values(err).some(Boolean)) return;
     const [h, rest] = f.start.split(':'), hh = (parseInt(h, 10) % 12) + (/PM/.test(rest) ? 12 : 0);
-    guests.forEach(g => addPageRow(g.client_id, 'Appointments', { appointment_id: newId('APT'), client_id: g.client_id, staff_id: staffIdByName(f.staff), date: f.date,
-      start_time: String(hh).padStart(2, '0') + ':' + rest.slice(0, 2), appointment_reason: f.reason, meeting_type: f.meeting, completion_status: 'Scheduled' }));
+    const aptId = newId('APT');
+    /* Optional: a draft note, already tied to the service and the appointment's day. */
+    let drafted = null, draftedSvc = null;
+    if (f.service && isWorkflow && f.draftSvc) {
+      const sv = sbServiceById(f.service), ver = sbVersionAt(sv, f.date) || sbLatest(sv);
+      const inst = sbStartInstance(client, sv, ver, f.date, null);
+      sbSetInstances(list => list.map(x => (x.instance_id === inst.instance_id ? { ...x, draft: true, from_appointment: aptId } : x)));
+      draftedSvc = inst.instance_id;
+    }
+    if (f.service && !isWorkflow && f.draft && f.draftDoc) {
+      const sv = sbServiceById(f.service), ver = sbVersionAt(sv, f.date) || sbLatest(sv);
+      saveNoteDraft(client.client_id, f.draftDoc, { date: f.date, time: NOTE_TIMES.indexOf(f.start) !== -1 ? f.start : '10:00 AM', contact: '', place: '',
+        minutes: f.duration, checks: {}, narrative: '', plan: '', attest: false, service: { service_id: sv.service_id, version: ver.version, instance_id: null, date: f.date } });
+      drafted = f.draftDoc;
+    }
+    /* The appointment remembers its drafts, so a no-show can clear them (apptNoShow). */
+    guests.forEach(g => addPageRow(g.client_id, 'Appointments', { appointment_id: g === client ? aptId : newId('APT'), client_id: g.client_id, staff_id: staffIdByName(f.staff), date: f.date,
+      start_time: String(hh).padStart(2, '0') + ':' + rest.slice(0, 2), appointment_reason: f.reason, meeting_type: f.meeting, completion_status: 'Scheduled', service_id: f.service || null,
+      draft_doc: g === client ? drafted : null, draft_instance_id: g === client ? draftedSvc : null,
+      delete_draft_on_no_show: g === client && !!(drafted || draftedSvc) && f.noShowDelete !== false }));
     /* A service step that books this appointment (see 56-services-staff.jsx). */
     if (onScheduled) onScheduled(f);
-    guard.setToast({ status: 'success', title: 'Appointment scheduled', detail: fmtDate(f.date) + ' · ' + f.start + '–' + end + ' with ' + f.staff + (f.frequency !== FREQUENCY[0] ? ' · repeats ' + f.frequency.toLowerCase() : '') });
+    guard.setToast({ status: 'success', title: 'Appointment scheduled', detail: fmtDate(f.date) + ' · ' + f.start + '–' + end + ' with ' + f.staff + (f.frequency !== FREQUENCY[0] ? ' · repeats ' + f.frequency.toLowerCase() : '') + (drafted ? ' · draft ' + drafted + ' started on the chart' : '') + (draftedSvc ? ' · draft ' + chosenSvc.name + ' added to Open Services' : '') });
     onClose();
   };
   return (
@@ -16933,7 +17251,9 @@ function ScheduleAppointmentOverlay({ client, onClose, onScheduled }) {
         )}
         <div className="appt-guest-list">{guests.map(g => (
           <span key={g.client_id} className="appt-guest"><Avatar name={g.name} size="M" /><span>{g.name}</span>
-            <button type="button" className="icon-btn" aria-label={'Remove ' + g.name} onClick={() => setGuests(x => x.filter(y => y !== g))}><Icon name="close" size={14} /></button>
+            {lockClient && g === client
+              ? <span className="appt-guest-lock" title="The client whose chart you are in stays on the appointment."><Icon name="lock" size={14} /><span className="sr-only">Active client, can’t be removed</span></span>
+              : <button type="button" className="icon-btn" aria-label={'Remove ' + g.name} onClick={() => setGuests(x => x.filter(y => y !== g))}><Icon name="close" size={14} /></button>}
           </span>
         ))}</div>
         {e('guests') && <div className="ff-error"><Icon name="warn" size={13} /> {e('guests')}</div>}
@@ -16953,12 +17273,69 @@ function ScheduleAppointmentOverlay({ client, onClose, onScheduled }) {
         <Field label="Room Number"><Dropdown value={f.room} options={rooms} placeholder={rooms.length ? 'Please select an option' : f.site ? 'No rooms at this site' : 'Choose a site first'} onChange={v => set('room', v)} /></Field>
         <Field label="Transportation" required={needTransport} error={e('transport')}><Dropdown value={f.transport} options={TRANSPORT} placeholder="Please select an option" onChange={v => set('transport', v)} invalid={!!e('transport')} /></Field>
       </div>
+      {!onScheduled && (
+        <React.Fragment>
+          <Field label="Service" hint="Optional. It only narrows the notes and billing you can use; the appointment doesn’t depend on it.">
+            <Dropdown id="appt-service" value={f.service || ''} menuMinWidth={340}
+              options={[{ value: '', label: 'No service' }].concat(svcOffered.map(o => ({ value: o.s.service_id, label: svcLabel(o.s), sub: svcSub(o.s) })))}
+              placeholder="No service" display={chosenSvc ? chosenSvc.name : 'No service'} onChange={pickService} />
+          </Field>
+          {f.service && (isWorkflow
+            ? (
+              <div className="appt-draft">
+                <Checkbox checked={!!f.draftSvc} onChange={v => set('draftSvc', v)} label={'Start ' + chosenSvc.name + ' as a draft'} />
+                <div className="chc-list-desc">It shows under Open Services and in your tasks, with no step done yet, so you can keep track of it.</div>
+              </div>
+            )
+            : svcDocs(f.service).length
+            ? (
+              <div className="appt-draft">
+                <Checkbox checked={!!f.draft} onChange={v => set('draft', v)} label="Start a draft note for this appointment" />
+                {f.draft && svcDocs(f.service).length > 1 && (
+                  <Field label="Note"><Dropdown value={f.draftDoc} options={svcDocs(f.service)} onChange={v => set('draftDoc', v)} /></Field>
+                )}
+              </div>
+            )
+            : <div className="chc-list-desc">This service has no note to draft.</div>)}
+          {anyDraft && <Checkbox checked={f.noShowDelete !== false} onChange={v => set('noShowDelete', v)} label="Delete draft if client is a no-show" />}
+        </React.Fragment>
+      )}
       <Checkbox checked={f.inRoom} onChange={v => set('inRoom', v)} label="Client in room" />
       <Field label="Comments"><TextArea value={f.comments} onChange={v => set('comments', v)} rows={2} placeholder="Comment" /></Field>
       <Checkbox checked={f.reminder} onChange={v => set('reminder', v)} label="Needs a reminder" />
       <Field label="Frequency"><Dropdown value={f.frequency} options={FREQUENCY} onChange={v => set('frequency', v)} /></Field>
     </Overlay>
   );
+}
+
+
+/* ---- Marking a no-show ------------------------------------------------------
+   An appointment booked with a draft (a note, or a workflow) can ask for that
+   draft to go if the client doesn't come. Only a draft nobody has touched is
+   deleted: a service with a step done, or a note signed, is real work. */
+function apptNoShow(a) {
+  a.completion_status = 'No Show'; a.outcome = 'No Show';
+  const gone = [];
+  if (a.delete_draft_on_no_show) {
+    if (a.draft_doc && getNoteDraft(a.client_id, a.draft_doc)) { clearNoteDraft(a.client_id, a.draft_doc); gone.push('draft ' + a.draft_doc); }
+    if (a.draft_instance_id) {
+      const inst = SB_STORE.get().instances.find(x => x.instance_id === a.draft_instance_id);
+      if (inst && inst.draft && inst.status === 'open') {
+        sbSetInstances(list => list.filter(x => x.instance_id !== inst.instance_id));
+        const sv = sbServiceById(inst.service_id); gone.push('draft ' + (sv ? sv.name : 'service'));
+      }
+    }
+  }
+  touchRecords();
+  return gone;
+}
+function ApptNoShowButton({ a }) {
+  const guard = useGuard();
+  if (a.completion_status !== 'Scheduled' || a.outcome || !a.appointment_id) return null;
+  return <button type="button" className="lnk" onClick={() => {
+    const gone = apptNoShow(a);
+    guard.setToast({ status: 'info', title: 'Marked as a no-show', detail: gone.length ? 'Deleted ' + gone.join(' and ') + '.' : (a.delete_draft_on_no_show ? 'No untouched draft was left to delete.' : 'Drafts, if any, were kept.') });
+  }}>Mark No-Show</button>;
 }
 
 /* ==================== 49-communications.jsx ==================== */
@@ -18260,7 +18637,7 @@ function AccessGate({ client }) {
   );
 }
 
-function ChartPage({ id, module, config }) {
+function ChartPage({ id, module, config, startService }) {
   const guard = useGuard();
   /* The tabs come from the active tab set, and a chart opens on its first
      one. That's Client Summary in every seed set, but an agency or a staff
@@ -18384,6 +18761,9 @@ function ChartPage({ id, module, config }) {
         extras={extras.indexOf(tab) === -1 && tabSet.tabs.indexOf(tab) === -1 ? extras.concat([tab]) : extras}
         active={tab} onSelect={switchTab} onCloseExtra={closeExtra} />
 
+      {/* The service you are working through, if any (56-services-staff.jsx). */}
+      {client && <div className="page-capped sb-rail-wrap"><ServiceRail client={client} tab={tab} onOpenTab={switchTab} /></div>}
+
       {tab === CHART_HOME_TAB
         ? <ClientSummary client={client} onOpenTab={switchTab} />
         : <div className="page-capped">{tab === 'Discharge Plan'
@@ -18393,7 +18773,7 @@ function ChartPage({ id, module, config }) {
         : tab === 'Cover Sheet'
         ? <CoverSheetPage key={id} client={client} />
         : tab === 'Services'
-        ? <ClientServicesPage key={id} client={client} onOpenTab={switchTab} />
+        ? <ClientServicesPage key={id} client={client} onOpenTab={switchTab} startId={startService} />
         : tab === 'Internal Notes'
         ? <InternalNotesPage key={id} client={client} />
         : sbIsNoteDoc(tab) || getNoteCtx(id, tab)
@@ -18900,7 +19280,7 @@ function WorklistPage({ wlId, cid }) {
   const client = CLIENT_BY_ID[cid];
   if (!wl || !entry || !client) return (
     <div className="page">
-      <Breadcrumbs items={[{ label: 'Residential', to: '/residential' }, { label: 'Worklist' }]} />
+      <Breadcrumbs items={[{ label: 'Clients', to: '/clients' }, { label: 'Residential', to: '/residential' }, { label: 'Worklist' }]} />
       <Panel title="Worklist Not Found">
         <div className="stub"><Icon name="info" size={20} /><div>This worklist has ended or isn’t open in this session. Worklists are kept in memory in the prototype, so a reload clears them.
           {' '}<button className="lnk" onClick={() => guard.go('/residential')}>Back to Residential</button></div></div>
@@ -18984,7 +19364,7 @@ function WorklistPage({ wlId, cid }) {
         pref={pref} setPref={setPref} slim={slim} onPick={c => go(c)} onFinish={finish} />
       <div className="wl-main">
         <div className="wl-crumbs">
-          <Breadcrumbs items={[{ label: 'Residential', to: '/residential' }, { label: wl.action + ' Worklist' }, { label: client.name }]} />
+          <Breadcrumbs items={[{ label: 'Clients', to: '/clients' }, { label: 'Residential', to: '/residential' }, { label: wl.action + ' Worklist' }, { label: client.name }]} />
         </div>
         <div className="wl-head"><ClientPageHeader client={client} /></div>
         <div className="wl-body">
@@ -19096,7 +19476,7 @@ function ResidentialPage() {
 
   return (
     <div className="page res">
-      <Breadcrumbs items={[{ label: 'Residential' }]} />
+      <Breadcrumbs items={[{ label: 'Clients', to: '/clients' }, { label: 'Residential' }]} />
       <div className="page-head-row">
         <div>
           <h1 className="page-title">Residential</h1>
@@ -20740,6 +21120,8 @@ const SB_STORE = (() => {
       state = typeof next === 'function' ? next(state) : next;
       try { localStorage.setItem(SB_KEY, JSON.stringify(state)); } catch (e) {}
       subs.forEach(f => f());
+      /* An open service is a task (serviceNotifs), so the bell follows it. */
+      if (typeof touchNotifs === 'function') touchNotifs();
     },
     sub(f) { subs.add(f); return () => subs.delete(f); },
   };
@@ -20779,8 +21161,10 @@ const sbCodeLabel = c => {
   const k = SB_CODE[c.code_id];
   return (k ? k.code : c.code_id) + (c.modifiers.length ? '-' + c.modifiers.join('-') : '') + ' × ' + c.units;
 };
+/* One step is a rule set on a document: it governs what a note can use, its
+   code and who can pick it. Several steps are a workflow a clinician starts. */
 const sbStepsLabel = cfg => (cfg.steps.length > 1 ? 'Workflow · ' + cfg.steps.length + ' steps'
-  : cfg.steps.length ? 'Single ' + cfg.steps[0].kind.toLowerCase() : 'No steps yet');
+  : cfg.steps.length ? 'Document rule set' : 'No steps yet');
 const SB_STATUS = { active: ['Active', 'status-active'], draft: ['Draft', 'status-amber'], inactive: ['Inactive', 'status-neutral'] };
 const sbStatusBadge = st => { const x = SB_STATUS[st] || SB_STATUS.active; return <span className={'badge ' + x[1]}>{x[0]}</span>; };
 const sbTemplateName = (store, id) => { const t = (store.templates || []).find(x => x.template_id === id); return t ? t.name : null; };
@@ -21016,7 +21400,7 @@ function SbServicesTable({ store }) {
       <div className="table-wrap" ref={wrapRef}>
         <table className={'data-table cr-table sb-table sb-table--' + tier + (tier === 'full' ? ' pin-act' : '')}>
           <thead><tr>
-            <th>Service</th>{tier !== 'stack' && <th>Staff Complete</th>}
+            <th>Service</th>{tier !== 'stack' && <th>Type</th>}
             {tier === 'full' ? <React.Fragment><th>Programs</th><th>Roles</th></React.Fragment> : tier === 'compact' && <th>Programs and Roles</th>}
             {(tier === 'full' || tier === 'compact') && <th>Codes</th>}
             {tier !== 'stack' && <th>Version</th>}
@@ -22140,8 +22524,11 @@ const sbServicesWithDoc = doc => SB_STORE.get().services.filter(s => s.versions.
 /* Notes open in the note editor, so the service question comes first. A
    note a service uses counts even if it isn't one of the alert-driven
    START_NOTE_TYPES (Psychotherapy Progress Note, Nurse Progress Note). */
-const sbIsNoteDoc = name => START_NOTE_TYPES.indexOf(name) !== -1 || !!(SB_DOC[name] && SB_DOC[name].category === 'Note' && sbServicesWithDoc(name).length);
-const sbNoteDocs = () => SB_DOCS.filter(d => d.category === 'Note' && sbServicesWithDoc(d.name).length).map(d => d.name);
+/* Agencies file these checklists with their notes, whatever the builder's
+   category says, so they start the way a note does: choose the service first. */
+const SB_CHECKLIST_NOTES = ['CalWORKs 3-Month Checklist', 'CalWORKs 6-Month Checklist', 'CalWORKs Annual Checklist'];
+const sbIsNoteDoc = name => START_NOTE_TYPES.indexOf(name) !== -1 || SB_CHECKLIST_NOTES.indexOf(name) !== -1 || !!(SB_DOC[name] && SB_DOC[name].category === 'Note' && sbServicesWithDoc(name).length);
+const sbNoteDocs = () => SB_DOCS.filter(d => (d.category === 'Note' || SB_CHECKLIST_NOTES.indexOf(d.name) !== -1) && sbServicesWithDoc(d.name).length).map(d => d.name);
 
 function sbOffered({ client, date, doc, staffId = ME.id }) {
   const offered = [], hidden = [];
@@ -22207,26 +22594,34 @@ function SbDueBadge({ due }) {
 
 /* ---- Recording -------------------------------------------------------- */
 function sbSetInstances(fn) { SB_STORE.set(st => ({ ...st, instances: fn(st.instances) })); }
-function sbMarkStep(instId, stepId, date) {
+function sbMarkStep(instId, stepId, date, extra) {
   sbSetInstances(list => list.map(i => {
     if (i.instance_id !== instId) return i;
-    const steps = i.steps.map(x => (x.step_id === stepId ? { ...x, status: 'done', done_on: date || TODAY_ISO } : x));
+    const steps = i.steps.map(x => (x.step_id === stepId ? { ...x, status: 'done', done_on: date || TODAY_ISO, ...(extra || {}) } : x));
     const ver = sbInstVersion({ ...i });
     const req = ver ? ver.config.steps.filter(s => s.required).map(s => s.step_id) : [];
-    const complete = req.every(id => (steps.find(x => x.step_id === id) || {}).status === 'done');
-    return { ...i, steps, status: complete ? 'complete' : 'open' };
+    const complete = (!ver || ver.config.steps.length < 2) && req.every(id => (steps.find(x => x.step_id === id) || {}).status === 'done');
+    /* A service with several steps is completed by a person, not by its last
+       step (see sbReady and sbCompleteInstance). */
+    return { ...i, steps, draft: false, status: complete ? 'complete' : i.status };
   }));
 }
 /* Start a service for a client. Returns the new instance. */
 function sbStartInstance(client, s, ver, date, doneStepId) {
   const steps = ver.config.steps.map(x => ({ step_id: x.step_id, status: x.step_id === doneStepId ? 'done' : 'todo', done_on: x.step_id === doneStepId ? date : null }));
   const req = ver.config.steps.filter(x => x.required).map(x => x.step_id);
-  const complete = req.every(id => (steps.find(x => x.step_id === id) || {}).status === 'done');
+  const complete = ver.config.steps.length < 2 && req.every(id => (steps.find(x => x.step_id === id) || {}).status === 'done');
   const inst = { instance_id: sbId('SI'), client_id: client.client_id, service_id: s.service_id, version: ver.version,
     date_of_service: date, anchor_date: date, started_by: ME.id, status: complete ? 'complete' : 'open', steps };
   sbSetInstances(list => list.concat([inst]));
   return inst;
 }
+/* Every required step done, the service still open: it's the clinician's call
+   to close it. Single-step services close themselves when the note is signed. */
+const sbReady = (i, ver) => !!ver && i.status === 'open' && ver.config.steps.length > 1
+  && ver.config.steps.filter(x => x.required).every(x => (i.steps.find(y => y.step_id === x.step_id) || {}).status === 'done');
+function sbCompleteInstance(id) { sbSetInstances(list => list.map(i => (i.instance_id === id ? { ...i, status: 'complete', completed_on: TODAY_ISO, completed_by: ME.id } : i))); }
+function sbCancelInstance(id, reason, note) { sbSetInstances(list => list.map(i => (i.instance_id === id ? { ...i, status: 'canceled', canceled_on: TODAY_ISO, canceled_by: ME.id, cancel_reason: reason, cancel_note: note || '' } : i))); }
 /* A document completed anywhere on the chart (a module form, the Discharge
    Plan) completes the matching step of any open service for that client. */
 function sbDocFiled(cid, doc, date) {
@@ -22260,7 +22655,10 @@ function ServiceStartForm({ client, doc, initial, onStart, onCancel, startLabel 
   const [val, setVal] = useState(initial ? (initial.instance_id ? 'inst:' + initial.instance_id : 'svc:' + initial.service_id) : '');
   const [why, setWhy] = useState(false);
   const [tried, setTried] = useState(false);
-  const { offered, hidden } = sbOffered({ client, date, doc });
+  const all = sbOffered({ client, date, doc });
+  /* Start Service (no document) lists workflows; a note asks about every service that allows it. */
+  const offered = doc ? all.offered : all.offered.filter(o => sbIsWorkflow(o.s));
+  const hidden = doc ? all.hidden : all.hidden.filter(h => sbIsWorkflow(h.s));
   /* Open workflows that still need this document come first: "continue". */
   const open = doc ? sbInstancesFor(client.client_id).filter(i => i.status === 'open').map(i => {
     const ver = sbInstVersion(i), s = sbServiceById(i.service_id);
@@ -22368,25 +22766,404 @@ function sbRecordNote(client, doc, service) {
   return { s, workflow: inst.status === 'open' };
 }
 
+/* ---- Working through a service -----------------------------------------
+   A service is steps done in succession, often over days. While you work one
+   the chart wears a progress rail (ServiceRail): every step, where you are,
+   and what is next. Saving a step offers the next one, so the sequence is
+   never something to remember. `SB_RUN` is which open service you are in. It
+   is a session thing: leaving clears it, the service itself stays open, and
+   the Services tab and your tasks bring you back. */
+const SB_RUN = (() => {
+  let id = null; const subs = new Set();
+  return { get: () => id, set(v) { if (v === id) return; id = v; subs.forEach(f => f()); }, sub(f) { subs.add(f); return () => subs.delete(f); } };
+})();
+function useSbRun() {
+  const [, force] = useState(0);
+  useEffect(() => SB_RUN.sub(() => force(x => x + 1)), []);
+  return SB_RUN.get();
+}
+const sbStepStatus = (i, st) => (i.steps.find(y => y.step_id === st.step_id) || {}).status;
+const sbStepWaits = (i, ver, st) => !!st.after && sbStepStatus(i, ver.config.steps.find(x => x.step_id === st.after) || {}) !== 'done';
+/* What to do next: a required step that isn't waiting, else an optional one. */
+function sbNextStep(i, ver) {
+  const open = ver.config.steps.filter(st => sbStepStatus(i, st) !== 'done' && !sbStepWaits(i, ver, st));
+  return open.find(st => st.required) || open[0] || null;
+}
+/* Open one step of a service, and make that service the one in the rail. An
+   appointment is scheduled, not filled in, so it hands off to `schedule`. */
+function sbGoStep(client, i, s, ver, st, onOpenTab, schedule) {
+  SB_RUN.set(i.instance_id);
+  if (st.kind === 'Appointment') return schedule({ i, st });
+  if (sbIsNoteDoc(st.name)) SB_NOTE_SEL[sbSelKey(client.client_id, st.name)] = { service_id: s.service_id, version: ver.version, instance_id: i.instance_id, date: i.date_of_service };
+  onOpenTab(st.name);
+}
+
+/* Open for a long time vs. closed: the rail is an accordion. It stays however
+   you left it while you move between tabs. */
+const SB_RAIL = { open: true };
+
+/* One-line reason a service can't be completed yet. */
+const sbLeft = (i, ver) => ver.config.steps.filter(x => x.required && sbStepStatus(i, x) !== 'done');
+
+/* ---- Service actions ------------------------------------------------------
+   One menu for everything you can do to a whole service, so the next one
+   (handing it to another clinician) is a new row, not a new button. Used by
+   the rail and by each open service on the Services page. */
+function ServiceActions({ client, inst, s, ver, onOpenTab, onExit, showComplete }) {
+  const guard = useGuard();
+  const [open, setOpen] = useState(false);
+  const [dlg, setDlg] = useState(null);
+  const ref = useRef(null), menuRef = useRef(null);
+  useOutside([ref, menuRef], () => setOpen(false));
+  const ready = sbReady(inst, ver);
+  const left = sbLeft(inst, ver);
+  const linkable = ver.config.steps.filter(st => st.kind === 'Document' && sbStepStatus(inst, st) !== 'done');
+  const pick = fn => () => { setOpen(false); fn(); };
+  const item = (label, fn, why, extra) => (
+    <button type="button" role="menuitem" className={'dd-opt' + (extra ? ' ' + extra : '')} disabled={!!why} title={why || undefined} onClick={pick(fn)}>{label}</button>
+  );
+  const finish = () => {
+    sbCompleteInstance(inst.instance_id);
+    if (SB_RUN.get() === inst.instance_id) SB_RUN.set(null);
+    setDlg(null);
+    guard.setToast({ status: 'success', title: s.name + ' completed', detail: client.shortName + '’s service is closed and off your tasks.' });
+    if (onOpenTab) onOpenTab('Services');
+  };
+  const cancel = (reason, note) => {
+    sbCancelInstance(inst.instance_id, reason, note);
+    if (SB_RUN.get() === inst.instance_id) SB_RUN.set(null);
+    setDlg(null);
+    guard.setToast({ status: 'info', title: s.name + ' canceled', detail: 'Documents already filed stay in ' + client.shortName + '’s chart.' });
+    if (onOpenTab) onOpenTab('Services');
+  };
+  return (
+    <span ref={ref} className="sb-actions">
+      {showComplete && ready && <Button size="sm" variant="primary" onClick={() => setDlg('complete')}>Complete Service</Button>}
+      <button type="button" className="btn btn-secondary sm sb-actions-btn" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(o => !o)}>
+        Service Actions <Icon name="chevronDown" size={14} />
+      </button>
+      {open && (
+        <FloatMenu anchorRef={ref} menuRef={menuRef} className="dd-menu" role="menu" minWidth={240} align="right" onClose={() => setOpen(false)}>
+          <div className="dd-list">
+            {item('Complete Service', () => setDlg('complete'), ready ? null : 'Finish the required steps first: ' + sbPlural(left.length, 'step') + ' left.')}
+            {item('Link Existing Document…', () => setDlg('link'), linkable.length ? null : 'Every document step is already done.')}
+            {onExit && item('Save and Exit', onExit)}
+            {item('Delegate Service…', () => {}, 'Handing a service to another clinician isn’t available yet.')}
+            <div className="dd-sep" role="separator" />
+            {item('Cancel Service…', () => setDlg('cancel'))}
+          </div>
+        </FloatMenu>
+      )}
+      {dlg === 'complete' && <CompleteServiceDialog client={client} inst={inst} s={s} ver={ver} onClose={() => setDlg(null)} onConfirm={finish} />}
+      {dlg === 'cancel' && <CancelServiceDialog client={client} s={s} onClose={() => setDlg(null)} onConfirm={cancel} />}
+      {dlg === 'link' && <LinkDocumentDialog client={client} inst={inst} s={s} ver={ver} onClose={() => setDlg(null)} />}
+    </span>
+  );
+}
+
+function CompleteServiceDialog({ client, inst, s, ver, onClose, onConfirm }) {
+  const skipped = ver.config.steps.filter(x => !x.required && sbStepStatus(inst, x) !== 'done');
+  return (
+    <Overlay title="Complete Service" subtitle={s.name + ' · ' + client.displayName} size="sm" onClose={onClose}
+      footer={<React.Fragment><Button variant="ghost" onClick={onClose}>Not Yet</Button><span className="spacer" /><Button variant="primary" onClick={onConfirm}>Complete Service</Button></React.Fragment>}>
+      <p className="sb-dlg-text">Every required step is done. Completing the service closes it and takes it off your tasks.</p>
+      {skipped.length > 0 && (
+        <div className="chc-note chc-note--info"><Icon name="info" size={15} />
+          <div><b>{sbPlural(skipped.length, 'optional step')} not done:</b> {skipped.map(x => x.name).join(', ')}. {skipped.length === 1 ? 'It' : 'They'} will be left out. Documents can still be filed on the chart later.</div>
+        </div>
+      )}
+    </Overlay>
+  );
+}
+
+const SB_CANCEL_REASONS = ['Started in error', 'Client declined or withdrew', 'Replaced by another service', 'Client discharged or transferred', 'Other'];
+function CancelServiceDialog({ client, s, onClose, onConfirm }) {
+  const [reason, setReason] = useState('');
+  const [note, setNote] = useState('');
+  const [tried, setTried] = useState(false);
+  const bad = tried && (!reason || (reason === 'Other' && !note.trim()));
+  const go = () => { setTried(true); if (!reason || (reason === 'Other' && !note.trim())) return; onConfirm(reason, note.trim()); };
+  return (
+    <Overlay title="Cancel Service" subtitle={s.name + ' · ' + client.displayName} size="sm" onClose={onClose}
+      footer={<React.Fragment><Button variant="ghost" onClick={onClose}>Keep Service</Button><span className="spacer" /><Button variant="primary" onClick={go}>Cancel Service</Button></React.Fragment>}>
+      <p className="sb-dlg-text">Canceling closes the service without completing it. Documents already filed stay in the chart; they just stop counting toward this service.</p>
+      <Field label="Reason" required error={tried && !reason ? 'Choose a reason.' : null}>
+        <Dropdown id="sb-cancel-reason" value={reason} options={SB_CANCEL_REASONS} placeholder="Choose a reason" invalid={tried && !reason} onChange={setReason} />
+      </Field>
+      <Field label="Note" required={reason === 'Other'} error={bad && reason === 'Other' && !note.trim() ? 'Say what happened.' : null}>
+        <textarea className={'ta' + (bad && reason === 'Other' && !note.trim() ? ' invalid' : '')} rows={3} value={note} aria-label="Note" onChange={e => setNote(e.target.value)} />
+      </Field>
+    </Overlay>
+  );
+}
+
+/* ---- Linking a document that already exists -------------------------------
+   Steps can be done out of order, and by someone else: a survey the client
+   answered yesterday, a note another clinician wrote. Linking says "this one
+   counts for this service". It is unusual, so it is two moves: choose the
+   record, then confirm what is odd about it. The record itself is unchanged;
+   its author stays its author. */
+function sbRecordsFor(client, doc) {
+  const spec = specForModule(doc);
+  return spec.rows(client).map((r, ix) => ({
+    id: r.id || doc + '-' + ix, date: r.date || r.at || TODAY_ISO, by: r.by_staff_id || r.staff_id || null,
+    summary: spec.cols.slice(1, 2).map(([, get]) => get(r)).join(' ') || doc, status: r.status || null,
+  })).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+}
+function LinkDocumentDialog({ client, inst, s, ver, onClose }) {
+  const guard = useGuard();
+  const steps = ver.config.steps.filter(st => st.kind === 'Document' && sbStepStatus(inst, st) !== 'done');
+  const [stepId, setStepId] = useState(steps.length === 1 ? steps[0].step_id : '');
+  const [recId, setRecId] = useState('');
+  const [confirming, setConfirming] = useState(false);
+  const [ok, setOk] = useState(false);
+  const step = steps.find(x => x.step_id === stepId) || null;
+  const recs = step ? sbRecordsFor(client, step.name) : [];
+  const rec = recs.find(r => r.id === recId) || null;
+  useEffect(() => { setRecId(''); setConfirming(false); setOk(false); }, [stepId]);
+  const flags = [];
+  if (rec && rec.by && rec.by !== ME.id) flags.push('It was entered by ' + sName(rec.by) + ', not you. ' + sName(rec.by).split(' ')[0] + ' stays its author.');
+  if (rec && String(rec.date) < inst.date_of_service) flags.push('It is dated ' + fmtDate(rec.date) + ', before this service began on ' + fmtDate(inst.date_of_service) + '.');
+  if (rec && rec.status === 'Draft') flags.push('It is still a draft.');
+  const link = () => {
+    sbMarkStep(inst.instance_id, step.step_id, rec.date, { linked: { record_id: rec.id, date: rec.date, by: rec.by, summary: rec.summary, linked_by: ME.id, linked_on: TODAY_ISO } });
+    guard.setToast({ status: 'success', title: step.name + ' linked', detail: 'The ' + fmtDate(rec.date) + ' record now counts as a step of ' + s.name + '.' });
+    onClose();
+  };
+  const footer = confirming
+    ? <React.Fragment><Button variant="ghost" onClick={() => setConfirming(false)}>Back</Button><span className="spacer" /><Button variant="primary" disabled={!ok} onClick={link}>Link to Service</Button></React.Fragment>
+    : <React.Fragment><Button variant="ghost" onClick={onClose}>Cancel</Button><span className="spacer" /><Button variant="primary" disabled={!rec} onClick={() => setConfirming(true)}>Continue</Button></React.Fragment>;
+  return (
+    <Overlay title="Link Existing Document" subtitle={s.name + ' · ' + client.displayName} size="md" onClose={onClose} footer={footer}>
+      {!confirming ? (
+        <React.Fragment>
+          <p className="sb-dlg-text">Use a document already on the chart for one of this service’s steps, instead of filing a new one.</p>
+          <Field label="Step" required>
+            <Dropdown id="sb-link-step" value={stepId} options={steps.map(st => ({ value: st.step_id, label: st.name, sub: st.required ? 'Required' : 'Optional' }))} placeholder="Choose a step" onChange={setStepId} />
+          </Field>
+          {step && (
+            <Field label={step.name + ' on the chart'} required>
+              {recs.length ? (
+                <ul className="sb-link-list" role="radiogroup" aria-label={'Existing ' + step.name}>
+                  {recs.map(r => (
+                    <li key={r.id}>
+                      <button type="button" role="radio" aria-checked={recId === r.id} className={'sb-link-row' + (recId === r.id ? ' is-on' : '')} onClick={() => setRecId(r.id)}>
+                        <span className="sb-link-dot" aria-hidden="true" />
+                        <span className="sb-link-text"><b>{fmtDate(r.date)}</b> · {r.summary}<span className="sb-link-sub">{r.by ? sName(r.by) : 'Unknown author'}{r.status ? ' · ' + r.status : ''}</span></span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : <div className="sb-start-none">There is no {step.name} on {client.shortName}’s chart to link.</div>}
+            </Field>
+          )}
+        </React.Fragment>
+      ) : (
+        <React.Fragment>
+          <p className="sb-dlg-text">Link the <b>{fmtDate(rec.date)} {step.name}</b> to <b>{s.name}</b> as step {ver.config.steps.indexOf(step) + 1}?</p>
+          {flags.length > 0 && (
+            <div className="chc-note chc-note--warn"><Icon name="warn" size={15} />
+              <div><b>Check before you link it.</b><ul className="sb-flags">{flags.map((f, k) => <li key={k}>{f}</li>)}</ul></div>
+            </div>
+          )}
+          <Checkbox checked={ok} onChange={setOk} label={'This ' + step.name + ' belongs with ' + s.name + ' for ' + client.shortName + '.'} />
+          <p className="sb-dlg-fine">The record itself isn’t changed. The step will read “Done · linked”, with who linked it and when.</p>
+        </React.Fragment>
+      )}
+    </Overlay>
+  );
+}
+
+/* The rail itself. Sits under the chart's tabs on every tab but Services, which
+   is the overview and has the steps on the page. An accordion: closed, it is a
+   title and a progress bar. */
+function ServiceRail({ client, tab, onOpenTab }) {
+  const guard = useGuard();
+  const runId = useSbRun();
+  const [store] = useServices();
+  const [rules] = useDueDateRules();
+  const [scheduling, setScheduling] = useState(null);
+  const [saved, setSaved] = useState(null);
+  const [open, setOpenState] = useState(SB_RAIL.open);
+  const setOpen = v => { SB_RAIL.open = v; setOpenState(v); };
+  const seen = useRef(null);
+  const inst = runId ? store.instances.find(x => x.instance_id === runId) : null;
+  const s = inst ? sbServiceById(inst.service_id) : null;
+  const ver = inst ? sbInstVersion(inst) : null;
+  const doneKey = inst ? inst.steps.filter(x => x.status === 'done').map(x => x.step_id).join() : '';
+  /* Someone else's service never trails you onto another chart. A canceled or
+     completed one has nothing left to guide. */
+  useEffect(() => { if (inst && (inst.client_id !== client.client_id || inst.status !== 'open')) SB_RUN.set(null); }, [runId, client.client_id, inst && inst.status]);
+  /* A step finished while the rail is up: say so, and offer the next. */
+  useEffect(() => {
+    if (!inst || !ver) { seen.current = null; return; }
+    const cur = doneKey ? doneKey.split(',') : [];
+    const prev = seen.current;
+    if (prev && prev.id === inst.instance_id) {
+      const fresh = cur.filter(x => prev.ids.indexOf(x) === -1);
+      if (fresh.length) setSaved(ver.config.steps.find(x => x.step_id === fresh[fresh.length - 1]));
+    } else setSaved(null);
+    seen.current = { id: inst.instance_id, ids: cur };
+  }, [doneKey, runId]);
+
+  if (!inst || !s || !ver || inst.client_id !== client.client_id || inst.status !== 'open' || tab === 'Services') return null;
+  const cfg = ver.config, steps = cfg.steps;
+  if (steps.length < 2) return null;
+  const rule = id => rules.find(r => r.id === id);
+  const req = steps.filter(x => x.required);
+  const doneN = req.filter(x => sbStepStatus(inst, x) === 'done').length;
+  const dl = sbDueFor(rule(cfg.deadline_rule_id), client, inst);
+  const next = sbNextStep(inst, ver);
+  const ready = sbReady(inst, ver);
+  const optLeft = steps.filter(x => !x.required && sbStepStatus(inst, x) !== 'done');
+  const here = steps.findIndex(x => x.name === tab);
+  const nowIx = here !== -1 ? here : next ? steps.indexOf(next) : steps.length - 1;
+  const go = st => { setSaved(null); sbGoStep(client, inst, s, ver, st, onOpenTab, setScheduling); };
+  const exit = () => { SB_RUN.set(null); setSaved(null); guard.setToast({ status: 'info', title: s.name + ' saved for later', detail: 'It stays open. Pick it up from the Services tab or your tasks.' }); };
+  const pct = req.length ? Math.round((doneN / req.length) * 100) : 0;
+  const bodyId = 'sb-rail-body-' + inst.instance_id;
+
+  return (
+    <section className={'sb-rail' + (open ? '' : ' is-collapsed')} aria-label={s.name + ' progress'}>
+      <div className="sb-rail-head">
+        <button type="button" className="sb-rail-toggle" aria-expanded={open} aria-controls={bodyId}
+          aria-label={(open ? 'Collapse ' : 'Expand ') + s.name + ' steps'} onClick={() => setOpen(!open)}>
+          <Icon name={open ? 'chevronUp' : 'chevronDown'} size={18} />
+        </button>
+        <div className="sb-rail-titles">
+          <div className="sb-rail-title">{s.name}</div>
+          {dl && !ready && <div className="sb-rail-due"><SbDueBadge due={dl} /></div>}
+          <div className="sb-rail-sub">{ready ? 'Ready to complete' : 'Step ' + (nowIx + 1) + ' of ' + steps.length} · {doneN} of {sbPlural(req.length, 'required step')} done</div>
+        </div>
+        <span className="spacer" />
+        <ServiceActions client={client} inst={inst} s={s} ver={ver} onOpenTab={onOpenTab} onExit={exit} />
+      </div>
+      <div className="sb-rail-bar" role="progressbar" aria-valuemin={0} aria-valuemax={req.length} aria-valuenow={doneN} aria-label={doneN + ' of ' + req.length + ' required steps done'}>
+        <span style={{ width: pct + '%' }} />
+      </div>
+      {open && (
+        <ol className="sb-rail-steps" id={bodyId}>
+          {steps.map((st, ix) => {
+            const rec = inst.steps.find(y => y.step_id === st.step_id) || {};
+            const isDone = rec.status === 'done';
+            const waits = !isDone && sbStepWaits(inst, ver, st);
+            const cur = ix === here;
+            const stateWord = isDone ? (rec.linked ? 'Done · linked' : 'Done') : waits ? 'Waits for step ' + (steps.findIndex(x => x.step_id === st.after) + 1) : cur ? 'You are here' : next === st ? 'Next' : 'Not started';
+            return (
+              <li key={st.step_id}>
+                <button type="button" className={'sb-rail-step' + (isDone ? ' is-done' : '') + (cur ? ' is-current' : '') + (waits ? ' is-waiting' : '') + (st.required ? '' : ' is-optional')}
+                  aria-current={cur ? 'step' : undefined} disabled={waits} onClick={() => !cur && go(st)}>
+                  <span className="sb-rail-num" aria-hidden="true">{isDone ? <Icon name="check" size={14} /> : ix + 1}</span>
+                  <span className="sb-rail-text">
+                    <span className="sb-rail-name">{st.name}</span>
+                    <span className="sb-rail-state">
+                      <span className={'sb-rail-req' + (st.required ? '' : ' is-opt')}>{st.required ? 'Required' : 'Optional'}</span>
+                      <span className="sb-rail-st"> · {stateWord}{st.kind === 'Appointment' ? ' · appointment' : ''}</span>
+                    </span>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+      {(saved || ready) && (
+        <div className="sb-rail-next" role="status">
+          <Icon name="alertSuccess" size={18} />
+          <div className="sb-rail-next-text">
+            {ready
+              ? <React.Fragment><b>{saved ? saved.name + ' saved. ' : ''}Every required step is done.</b> {optLeft.length ? 'Optional: ' + optLeft.map(x => x.name).join(', ') + '.' : ''}</React.Fragment>
+              : <React.Fragment><b>{saved ? saved.name + ' saved.' : 'Saved.'}</b> {next ? 'Next' + (next.required ? '' : ' (optional)') + ': ' + next.name + '.' : 'The remaining steps are waiting on another step.'}</React.Fragment>}
+          </div>
+          {ready
+            ? <ServiceCompleteButton client={client} inst={inst} s={s} ver={ver} onOpenTab={onOpenTab} />
+            : next && <Button size="sm" variant="primary" onClick={() => go(next)}>{next.kind === 'Appointment' ? 'Schedule ' : 'Continue to '}{next.name}</Button>}
+          {!ready && <Button size="sm" variant="ghost" onClick={() => setSaved(null)}>Not Now</Button>}
+          {ready && saved && <Button size="sm" variant="ghost" onClick={() => setSaved(null)}>Not Now</Button>}
+        </div>
+      )}
+      {scheduling && (
+        <ScheduleAppointmentOverlay client={client} onClose={() => setScheduling(null)}
+          onScheduled={f => sbMarkStep(scheduling.i.instance_id, scheduling.st.step_id, f.date)} />
+      )}
+    </section>
+  );
+}
+
+/* A primary Complete Service button that carries its own confirmation, for
+   places that want the action beside a message rather than in the menu. */
+function ServiceCompleteButton({ client, inst, s, ver, onOpenTab }) {
+  const guard = useGuard();
+  const [dlg, setDlg] = useState(false);
+  const finish = () => {
+    sbCompleteInstance(inst.instance_id);
+    if (SB_RUN.get() === inst.instance_id) SB_RUN.set(null);
+    setDlg(false);
+    guard.setToast({ status: 'success', title: s.name + ' completed', detail: client.shortName + '’s service is closed and off your tasks.' });
+    if (onOpenTab) onOpenTab('Services');
+  };
+  return (
+    <React.Fragment>
+      <Button size="sm" variant="primary" onClick={() => setDlg(true)}>Complete Service</Button>
+      {dlg && <CompleteServiceDialog client={client} inst={inst} s={s} ver={ver} onClose={() => setDlg(false)} onConfirm={finish} />}
+    </React.Fragment>
+  );
+}
+
+/* Approvals & Tasks: one row per open service, until it is done. */
+function serviceNotifs() {
+  return SB_STORE.get().instances.filter(i => i.status === 'open' && i.started_by === ME.id && sbInstIsWorkflow(i)).map(i => {
+    const s = sbServiceById(i.service_id), ver = sbInstVersion(i), c = CLIENT_BY_ID[i.client_id];
+    if (!s || !ver || !c) return null;
+    const next = sbNextStep(i, ver), ready = sbReady(i, ver);
+    const total = ver.config.steps.length, doneN = i.steps.filter(x => x.status === 'done').length;
+    return { notification_id: 'SVN-' + i.instance_id, instance_id: i.instance_id, ready, category: 'task', kind: 'service', source: 'Services',
+      title: ready ? 'Complete ' + s.name : 'Complete the next step in ' + s.name,
+      detail: ready ? 'Every required step is done · ready to complete · started ' + fmtDate(i.date_of_service)
+        : (next ? next.name + ' · ' : '') + doneN + ' of ' + sbPlural(total, 'step') + ' done · started ' + fmtDate(i.date_of_service),
+      client_id: i.client_id, created: i.date_of_service + 'T09:00:00', status: 'open', read: false, urgent: false, done: null, from_staff_id: null, feed: 'Services' };
+  }).filter(Boolean);
+}
+
 /* ---- The chart's Services page ------------------------------------------ */
-function ClientServicesPage({ client, onOpenTab }) {
+function ClientServicesPage({ client, onOpenTab, startId }) {
   const guard = useGuard();
   const [store] = useServices();
   const [rules] = useDueDateRules();
-  const [starting, setStarting] = useState(false);
+  /* `startId`: arrived from a service in the left nav, so Start Service is
+     already open with that service chosen. */
+  /* An `SI-…` id is an open service to pick up (from a task); an `SVC-…` id
+     is a service to start. */
+  const resumeId = startId && startId.indexOf('SI-') === 0 ? startId : null;
+  const startSvc = startId && !resumeId ? startId : null;
+  const [starting, setStarting] = useState(!!startSvc);
+  useEffect(() => { if (startSvc) setStarting(true); }, [startSvc]);
+  useEffect(() => {
+    if (!resumeId) return;
+    const i = SB_STORE.get().instances.find(x => x.instance_id === resumeId);
+    const s = i && sbServiceById(i.service_id), ver = i && sbInstVersion(i);
+    const st = ver && i.status === 'open' && !sbReady(i, ver) ? sbNextStep(i, ver) : null;
+    guard.go('/chart/' + client.client_id + '/services', { client: client.client_id });
+    /* After the chart's own mount effect, which resets the tab to the URL's. */
+    /* No cleanup: resetting the URL below clears `resumeId`, which would cancel it. */
+    setTimeout(() => { if (st) sbGoStep(client, i, s, ver, st, onOpenTab, setScheduling); }, 0);
+  }, [resumeId]);
+  const closeStart = () => {
+    setStarting(false);
+    /* Back to the plain Services URL, so choosing the same service in the nav
+       again opens it again. */
+    if (startSvc) guard.go('/chart/' + client.client_id + '/services', { client: client.client_id });
+  };
   const [scheduling, setScheduling] = useState(null);
-  const mine = store.instances.filter(i => i.client_id === client.client_id);
+  /* Workflows only: a single note under a service is just that note. */
+  const mine = store.instances.filter(i => i.client_id === client.client_id && sbInstIsWorkflow(i));
   const open = mine.filter(i => i.status === 'open').sort((a, b) => a.date_of_service.localeCompare(b.date_of_service));
-  const done = mine.filter(i => i.status === 'complete').sort((a, b) => b.date_of_service.localeCompare(a.date_of_service));
+  const done = mine.filter(i => i.status === 'complete' || i.status === 'canceled').sort((a, b) => b.date_of_service.localeCompare(a.date_of_service));
   const rule = id => rules.find(r => r.id === id);
 
-  const openStep = (i, s, ver, st) => {
-    if (st.kind === 'Appointment') return setScheduling({ i, st });
-    if (sbIsNoteDoc(st.name)) SB_NOTE_SEL[sbSelKey(client.client_id, st.name)] = { service_id: s.service_id, version: ver.version, instance_id: i.instance_id, date: i.date_of_service };
-    onOpenTab(st.name);
-  };
+  const openStep = (i, s, ver, st) => sbGoStep(client, i, s, ver, st, onOpenTab, setScheduling);
   const onStart = sel => {
-    setStarting(false);
+    closeStart();
     const s = sbServiceById(sel.service_id), ver = s.versions.find(v => v.version === sel.version);
     const steps = ver.config.steps;
     if (steps.length === 1 && steps[0].kind === 'Document') {
@@ -22394,15 +23171,18 @@ function ClientServicesPage({ client, onOpenTab }) {
       else sbStartInstance(client, s, ver, sel.date, null);
       return onOpenTab(steps[0].name);
     }
-    sbStartInstance(client, s, ver, sel.date, null);
-    guard.setToast({ status: 'success', title: s.name + ' started', detail: sbPlural(steps.length, 'step') + ' for ' + client.shortName + '. Each step’s due date is below.' });
+    /* A multi-step service opens on its first step, with the rail up. */
+    const inst = sbStartInstance(client, s, ver, sel.date, null);
+    const first = sbNextStep(inst, ver);
+    guard.setToast({ status: 'success', title: s.name + ' started', detail: sbPlural(steps.length, 'step') + ' for ' + client.shortName + '. The steps stay above while you work.' });
+    if (first) sbGoStep(client, inst, s, ver, first, onOpenTab, setScheduling);
   };
 
   return (
     <div className="pf-page sb-client">
       <Panel title={'Open Services (' + open.length + ')'}
         action={<Button size="sm" variant="primary" onClick={() => setStarting(true)}><Icon name="plus" size={14} /> Start Service</Button>}>
-        {!open.length && <div className="cr-applied-empty">Nothing in progress. Single-document services are completed the moment their note is signed.</div>}
+        {!open.length && <div className="cr-applied-empty">Nothing in progress. A service with several steps, like an intake or a discharge, shows here from the moment it starts.</div>}
         <div className="sb-insts">
           {open.map(i => {
             const s = sbServiceById(i.service_id), ver = sbInstVersion(i);
@@ -22414,19 +23194,29 @@ function ClientServicesPage({ client, onOpenTab }) {
             return (
               <section key={i.instance_id} className="sb-inst" aria-label={s.name}>
                 <div className="sb-inst-head">
-                  <div>
-                    <h3 className="sb-inst-name">{s.name}</h3>
-                    <div className="sb-inst-meta">Version {ver.version} · started {fmtDate(i.date_of_service)} by {sName(i.started_by)}
-                      {dl && rule(cfg.deadline_rule_id) ? ' · all required steps due ' + sbDeadlinePhrase(rule(cfg.deadline_rule_id)) : ''}</div>
+                  {/* Words on the left, free to wrap; the buttons keep their own box on the right. */}
+                  <div className="sb-inst-info">
+                    <h3 className="sb-inst-name">{s.name}{i.draft && <span className="badge status-amber sb-inst-draft">Draft</span>}</h3>
+                    {dl && <div className="sb-inst-due"><SbDueBadge due={dl} /></div>}
+                    <div className="sb-inst-meta">Version {ver.version} · {i.draft ? 'drafted from an appointment for ' : 'started '}{fmtDate(i.date_of_service)} by {sName(i.started_by)}
+                      {dl && rule(cfg.deadline_rule_id) ? ' · all required steps due ' + sbDeadlinePhrase(rule(cfg.deadline_rule_id)) : ''}
+                      {' · '}{doneN} of {sbPlural(req.length, 'required step')} done</div>
                   </div>
-                  <span className="spacer" />
-                  {dl && <SbDueBadge due={dl} />}
+                  <div className="sb-inst-acts">
+                  {cfg.steps.length > 1 && (() => {
+                    const nx = sbNextStep(i, ver), ready = sbReady(i, ver);
+                    return (
+                      <React.Fragment>
+                        {ready && <span className="badge status-active">Ready to complete</span>}
+                        {!ready && nx && <Button size="sm" variant="primary" onClick={() => openStep(i, s, ver, nx)}>{doneN ? 'Resume' : 'Begin'}: {nx.name}</Button>}
+                        <ServiceActions client={client} inst={i} s={s} ver={ver} onOpenTab={onOpenTab} showComplete />
+                      </React.Fragment>
+                    );
+                  })()}
+                  </div>
                 </div>
-                <div className="sb-progress" role="progressbar" aria-valuemin={0} aria-valuemax={req.length} aria-valuenow={doneN} aria-label={doneN + ' of ' + req.length + ' required steps done'}>
-                  <span style={{ width: (req.length ? (doneN / req.length) * 100 : 0) + '%' }} />
-                </div>
-                <div className="sb-inst-count">{doneN} of {sbPlural(req.length, 'required step')} done</div>
-                <ol className="sb-inst-steps">
+                {/* Steps read top to bottom, and so does their progress: the line between them fills as they are done. */}
+                <ol className="sb-inst-steps" aria-label={doneN + ' of ' + req.length + ' required steps done'}>
                   {cfg.steps.map((st, ix) => {
                     const rec = i.steps.find(y => y.step_id === st.step_id) || {};
                     const isDone = rec.status === 'done';
@@ -22435,13 +23225,14 @@ function ClientServicesPage({ client, onOpenTab }) {
                     const own = st.rule_ids.map(rule).filter(Boolean);
                     const due = isDone ? null : st.required && dl ? dl : own.length ? sbDueFor(own[0], client, i) : null;
                     return (
-                      <li key={st.step_id} className={'sb-inst-step' + (isDone ? ' is-done' : '')}>
+                      <li key={st.step_id} className={'sb-inst-step' + (isDone ? ' is-done' : '') + (ix > 0 && (i.steps.find(y => y.step_id === cfg.steps[ix - 1].step_id) || {}).status === 'done' ? ' prev-done' : '')}>
                         <span className="sb-inst-ico">{isDone ? <Icon name="alertSuccess" size={18} /> : <span className="sb-dot" aria-hidden="true" />}</span>
                         <span className="sb-inst-text">
                           <span className="sb-inst-stepname">{st.name}{!st.required && <span className="sb-staff-opt"> · optional</span>}</span>
                           <span className="sb-inst-stepsub">
-                            {st.kind}
+                            {st.kind}{st.required ? '' : ' · optional'}
                             {isDone ? ' · done ' + fmtDate(rec.done_on) : ''}
+                            {isDone && rec.linked ? ' · linked from the ' + fmtDate(rec.linked.date) + ' record' + (rec.linked.by ? ' by ' + sName(rec.linked.by) : '') + ', by ' + sName(rec.linked.linked_by) + ' ' + fmtDate(rec.linked.linked_on) : ''}
                             {!isDone && st.required && dl && own.length ? ' · then ' + own.map(crName).join(', ') : ''}
                             {!isDone && !dl && own.length ? ' · ' + own.map(crName).join(', ') : ''}
                             {/* Counted from another document: say which, so the date makes sense. */}
@@ -22465,10 +23256,10 @@ function ClientServicesPage({ client, onOpenTab }) {
         </div>
       </Panel>
 
-      <Panel title={'Completed Services (' + done.length + ')'}>
+      <Panel title={'Completed & Canceled Services (' + done.length + ')'}>
         <div className="table-wrap">
           <table className="data-table">
-            <thead><tr><th>Date of Service</th><th>Service</th><th>Version</th><th>Completed</th><th>By</th></tr></thead>
+            <thead><tr><th>Date of Service</th><th>Service</th><th>Version</th><th>Steps Done</th><th>By</th></tr></thead>
             <tbody>
               {done.map(i => {
                 const s = sbServiceById(i.service_id), ver = sbInstVersion(i);
@@ -22477,7 +23268,7 @@ function ClientServicesPage({ client, onOpenTab }) {
                 return (
                   <tr key={i.instance_id}>
                     <td>{fmtDate(i.date_of_service)}</td>
-                    <td className="wrap"><b>{s.name}</b></td>
+                    <td className="wrap"><b>{s.name}</b>{i.status === 'canceled' && <React.Fragment> <span className="badge status-neutral" title={i.cancel_reason + (i.cancel_note ? ': ' + i.cancel_note : '')}>Canceled</span></React.Fragment>}</td>
                     <td>Version {ver.version}</td>
                     <td className="wrap">{names.join(', ') || '—'}</td>
                     <td>{sName(i.started_by)}</td>
@@ -22491,8 +23282,9 @@ function ClientServicesPage({ client, onOpenTab }) {
       </Panel>
 
       {starting && (
-        <Overlay title="Start Service" subtitle={client.displayName} size="md" onClose={() => setStarting(false)}>
-          <ServiceStartForm client={client} onStart={onStart} onCancel={() => setStarting(false)} startLabel="Start Service" />
+        <Overlay title="Start Service" subtitle={client.displayName} size="md" onClose={closeStart}>
+          <ServiceStartForm client={client} onStart={onStart} onCancel={closeStart} startLabel="Start Service"
+            initial={startSvc ? { service_id: startSvc, date: TODAY_ISO } : undefined} />
         </Overlay>
       )}
       {scheduling && (
@@ -22506,13 +23298,47 @@ function ClientServicesPage({ client, onOpenTab }) {
 /* The banner a chart page shows when saving it completes a service step. */
 function SbStepBanner({ client, doc }) {
   useServices();
+  const run = useSbRun();
   const o = sbOpenStepFor(client.client_id, doc);
   if (!o || !o.s) return null;
+  /* The progress rail above the page already says this. */
+  if (run === o.inst.instance_id && o.ver.config.steps.length > 1) return null;
   return (
     <div className="chc-note chc-note--info note-link"><Icon name="uiTaskListLTR" size={15} />
       <div><b>Step {o.ix + 1} of {o.ver.config.steps.length} in {o.s.name}.</b> Saving {/^[AEIOU]/.test(doc) ? 'an' : 'a'} {doc} completes it.</div>
     </div>
   );
+}
+
+
+/* ---- Starting a service from the left nav --------------------------------
+   Clients › Services lists every active service the signed-in role may see
+   (role, program, site and sensitivity: the same checks as the Start Service
+   list, minus the client). It is a flat list, alphabetical. Seeing one does
+   not mean it fits the chart you are in, so a click decides:
+
+     · a client is in context and the service fits → their Services page, with
+       Start Service open and that service chosen (the date is still asked);
+     · it doesn't fit, or there is no client → the client picker for that
+       service, listing only the clients it does fit, with a note saying why. */
+/* A service is either a rule set on documentation (one step: it governs what a
+   note or appointment can use) or a workflow with a name (several steps, done
+   in succession). Only workflows are things to start, track and complete; a
+   one-step service is chosen while documenting, never from a menu. */
+const sbIsWorkflow = s => !!s && sbLatest(s).config.steps.length > 1;
+const sbInstIsWorkflow = i => { const v = sbInstVersion(i); return !!v && v.config.steps.length > 1; };
+function sbNavServices() {
+  return SB_STORE.get().services
+    .filter(s => s.status === 'active' && sbIsWorkflow(s) && sbEligibility(sbLatest(s).config, ME.id, null).ok)
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+function sbNavStart(guard, s) {
+  const c = guard.client;
+  if (c && sbOffered({ client: c, date: TODAY_ISO }).offered.some(o => o.s.service_id === s.service_id))
+    return guard.go('/chart/' + c.client_id + '/services/' + s.service_id, { client: c.client_id });
+  /* Keep whoever is in context: the picker names them, and switching away from
+     them goes through the usual unsaved-changes handling. */
+  return guard.go('/module/services/' + s.service_id, c ? { client: c.client_id } : undefined);
 }
 
 /* ==================== 57-productivity.jsx ==================== */
@@ -23143,9 +23969,9 @@ const STUBS = {
     blurb: 'The clinical modules for a single client — vitals, allergies, diagnoses, problem list, medications. Open a client to work inside one; nothing here is filed until you do.',
     crumbs: [{ label: 'Clients', to: '/clients' }, { label: 'Client Medical Area' }] },
   '/foster-home': { title: 'Foster Home', blurb: 'Program shell. Not tied to any client record.',
-    crumbs: [{ label: 'Foster Home' }] },
+    crumbs: [{ label: 'Clients', to: '/clients' }, { label: 'Foster Home' }] },
   '/inpatient-module': { title: 'Inpatient Module', blurb: 'Program shell. Not tied to any client record.',
-    crumbs: [{ label: 'Inpatient Module' }] },
+    crumbs: [{ label: 'Clients', to: '/clients' }, { label: 'Inpatient Module' }] },
 };
 
 /* Turn any other in-app route into a named destination rather than silently
@@ -23164,8 +23990,12 @@ function Routes({ config }) {
   if (match('/clients', path)) return <AllClients />;
   if ((m = match('/chart/:id', path))) return <ChartPage id={m.id} config={config} />;
   if ((m = match('/chart/:id/:module', path))) return <ChartPage id={m.id} module={m.module} config={config} />;
+  /* Start Service from the left nav, with the service already chosen. */
+  if ((m = match('/chart/:id/services/:sid', path))) return <ChartPage id={m.id} module="services" startService={m.sid} config={config} />;
   /* Client-specific module with no client in context — the picker, not a chart. */
   if ((m = match('/module/:slug', path))) return <ModulePage slug={m.slug} />;
+  /* …and the same picker for one service, listing only the clients it fits. */
+  if ((m = match('/module/services/:sid', path))) return <ModulePage slug="services" svcId={m.sid} />;
   /* Residential census, and the bulk worklists started from it. */
   if (match('/residential', path)) return <ResidentialPage />;
   if ((m = match('/residential/worklist/:wl/:id', path))) return <WorklistPage wlId={m.wl} cid={m.id} />;

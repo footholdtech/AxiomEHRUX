@@ -716,7 +716,9 @@ function Toast({ toast, onClose }) {
       horizontally … For highly dynamic tab sets, consider a dropdown 'More'
       menu for overflow items"
 
-   So the strip never wraps. Whatever does not fit on one line moves into a
+   So the strip never wraps — except a set of three tabs or fewer on a phone
+   (540px and under), where the labels may wrap to two lines and nothing is
+   hidden (see the rule in app.css). Whatever does not fit on one line moves into a
    `More` menu, and picking from that menu promotes the tab to the front of the
    order so it is both visible and active — you should not have to go back into
    the menu to find where you just went.
@@ -748,6 +750,10 @@ function TabStrip({ tabs, active, onSelect, className }) {
     const avail = wrap.clientWidth;
     const widths = Array.prototype.map.call(mirror.children, c => c.offsetWidth);
     if (!widths.length) return;
+    /* The one exception to "never wraps" (app.css): on a phone, three tabs or
+       fewer all stay, sharing the row, with their labels wrapping to two lines.
+       Nothing moves into More. */
+    if (widths.length <= 3 && window.matchMedia('(max-width: 540px)').matches) { setVisible(widths.length); return; }
     const fit = budget => {
       let total = 0, n = 0;
       for (let i = 0; i < widths.length; i++) {

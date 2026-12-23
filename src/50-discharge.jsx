@@ -869,7 +869,7 @@ function AccessGate({ client }) {
   );
 }
 
-function ChartPage({ id, module, config }) {
+function ChartPage({ id, module, config, startService }) {
   const guard = useGuard();
   /* The tabs come from the active tab set, and a chart opens on its first
      one. That's Client Summary in every seed set, but an agency or a staff
@@ -993,6 +993,9 @@ function ChartPage({ id, module, config }) {
         extras={extras.indexOf(tab) === -1 && tabSet.tabs.indexOf(tab) === -1 ? extras.concat([tab]) : extras}
         active={tab} onSelect={switchTab} onCloseExtra={closeExtra} />
 
+      {/* The service you are working through, if any (56-services-staff.jsx). */}
+      {client && <div className="page-capped sb-rail-wrap"><ServiceRail client={client} tab={tab} onOpenTab={switchTab} /></div>}
+
       {tab === CHART_HOME_TAB
         ? <ClientSummary client={client} onOpenTab={switchTab} />
         : <div className="page-capped">{tab === 'Discharge Plan'
@@ -1002,7 +1005,7 @@ function ChartPage({ id, module, config }) {
         : tab === 'Cover Sheet'
         ? <CoverSheetPage key={id} client={client} />
         : tab === 'Services'
-        ? <ClientServicesPage key={id} client={client} onOpenTab={switchTab} />
+        ? <ClientServicesPage key={id} client={client} onOpenTab={switchTab} startId={startService} />
         : tab === 'Internal Notes'
         ? <InternalNotesPage key={id} client={client} />
         : sbIsNoteDoc(tab) || getNoteCtx(id, tab)

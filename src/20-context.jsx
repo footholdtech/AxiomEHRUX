@@ -20,7 +20,7 @@ function clientIdForPath(to) {
   if (!to) return null;
   /* A residential worklist puts one client in context at a time, exactly as
      a chart does — the header, its actions and every save belong to them. */
-  const m = match('/chart/:id', to) || match('/chart/:id/:module', to) || match('/residential/worklist/:wl/:id', to);
+  const m = match('/chart/:id', to) || match('/chart/:id/:module', to) || match('/chart/:id/services/:sid', to) || match('/residential/worklist/:wl/:id', to);
   return m ? m.id : null;
 }
 const ROUTE_LABELS = {

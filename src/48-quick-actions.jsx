@@ -720,10 +720,29 @@ const toMin = t => { const [hm, ap] = t.split(' '); let [h, m] = hm.split(':').m
 const fromMin = m => { const h = Math.floor(m / 60) % 24, mm = m % 60; return ((h % 12) || 12) + ':' + String(mm).padStart(2, '0') + (h < 12 ? ' AM' : ' PM'); };
 const TRANSPORT = ['Not needed', 'Client arranges own', 'Agency van', 'Bus pass', 'Rideshare voucher'];
 const FREQUENCY = ['Does not repeat', 'Daily', 'Weekly', 'Every 2 weeks', 'Monthly'];
-function ScheduleAppointmentOverlay({ client, onClose, onScheduled }) {
+/* `lockClient`: opened from a chart, the client in context is always on the
+   guest list and can't be taken off it. Others can be added and removed, but
+   decoupling the appointment from the chart you are in is too easy a mistake.
+   The calendar (no client in context) will pass false and add anyone. */
+function ScheduleAppointmentOverlay({ client, onClose, onScheduled, lockClient = true }) {
   const guard = useGuard();
   const nowSlot = () => { const d = new Date(); const m = Math.min(19 * 60, Math.max(7 * 60, Math.ceil((d.getHours() * 60 + d.getMinutes()) / 15) * 15)); return fromMin(m); };
   const [f, setF] = useState({ staff: ME.name, date: isoOf(TODAY), start: '', duration: '30', site: '', reason: '', meeting: '', room: '', transport: '', inRoom: false, comments: '', reminder: true, frequency: FREQUENCY[0] });
+  /* An appointment stands on its own. Choosing a service is optional and only
+     governs documentation: with one chosen, you can also start a draft note
+     for it. Booking a step of a workflow (onScheduled) is already governed by
+     that service, so the field isn't asked. */
+  const svcOffered = onScheduled ? [] : sbOffered({ client, date: f.date }).offered;
+  const svcDocs = id => { const sv = id && sbServiceById(id); if (!sv) return []; const ver = sbVersionAt(sv, f.date) || sbLatest(sv);
+    return ver.config.steps.filter(x => x.kind === 'Document' && sbIsNoteDoc(x.name)).map(x => x.name).filter((n, i, a) => a.indexOf(n) === i); };
+  const pickService = v => setF(x => ({ ...x, service: v, draft: false, draftDoc: svcDocs(v)[0] || '', draftSvc: false }));
+  const chosenSvc = f.service ? sbServiceById(f.service) : null;
+  const isWorkflow = sbIsWorkflow(chosenSvc);
+  /* A draft of either kind makes "delete if no-show" meaningful. It starts on. */
+  const anyDraft = !!(f.service && (isWorkflow ? f.draftSvc : f.draft && f.draftDoc));
+  const svcLabel = sv => sv.name;
+  const svcSub = sv => { const c = (sbVersionAt(sv, f.date) || sbLatest(sv)).config;
+    return c.steps.length > 1 ? 'Workflow · ' + c.steps.length + ' steps' : (c.steps[0] ? c.steps[0].name : '') + (c.duration_min ? ' · ' + c.duration_min + ' min' : ''); };
   const [guests, setGuests] = useState([client]);
   const [gq, setGq] = useState('');
   const [tried, setTried] = useState(false);
@@ -744,11 +763,29 @@ function ScheduleAppointmentOverlay({ client, onClose, onScheduled }) {
     setTried(true);
     if (Object.values(err).some(Boolean)) return;
     const [h, rest] = f.start.split(':'), hh = (parseInt(h, 10) % 12) + (/PM/.test(rest) ? 12 : 0);
-    guests.forEach(g => addPageRow(g.client_id, 'Appointments', { appointment_id: newId('APT'), client_id: g.client_id, staff_id: staffIdByName(f.staff), date: f.date,
-      start_time: String(hh).padStart(2, '0') + ':' + rest.slice(0, 2), appointment_reason: f.reason, meeting_type: f.meeting, completion_status: 'Scheduled' }));
+    const aptId = newId('APT');
+    /* Optional: a draft note, already tied to the service and the appointment's day. */
+    let drafted = null, draftedSvc = null;
+    if (f.service && isWorkflow && f.draftSvc) {
+      const sv = sbServiceById(f.service), ver = sbVersionAt(sv, f.date) || sbLatest(sv);
+      const inst = sbStartInstance(client, sv, ver, f.date, null);
+      sbSetInstances(list => list.map(x => (x.instance_id === inst.instance_id ? { ...x, draft: true, from_appointment: aptId } : x)));
+      draftedSvc = inst.instance_id;
+    }
+    if (f.service && !isWorkflow && f.draft && f.draftDoc) {
+      const sv = sbServiceById(f.service), ver = sbVersionAt(sv, f.date) || sbLatest(sv);
+      saveNoteDraft(client.client_id, f.draftDoc, { date: f.date, time: NOTE_TIMES.indexOf(f.start) !== -1 ? f.start : '10:00 AM', contact: '', place: '',
+        minutes: f.duration, checks: {}, narrative: '', plan: '', attest: false, service: { service_id: sv.service_id, version: ver.version, instance_id: null, date: f.date } });
+      drafted = f.draftDoc;
+    }
+    /* The appointment remembers its drafts, so a no-show can clear them (apptNoShow). */
+    guests.forEach(g => addPageRow(g.client_id, 'Appointments', { appointment_id: g === client ? aptId : newId('APT'), client_id: g.client_id, staff_id: staffIdByName(f.staff), date: f.date,
+      start_time: String(hh).padStart(2, '0') + ':' + rest.slice(0, 2), appointment_reason: f.reason, meeting_type: f.meeting, completion_status: 'Scheduled', service_id: f.service || null,
+      draft_doc: g === client ? drafted : null, draft_instance_id: g === client ? draftedSvc : null,
+      delete_draft_on_no_show: g === client && !!(drafted || draftedSvc) && f.noShowDelete !== false }));
     /* A service step that books this appointment (see 56-services-staff.jsx). */
     if (onScheduled) onScheduled(f);
-    guard.setToast({ status: 'success', title: 'Appointment scheduled', detail: fmtDate(f.date) + ' · ' + f.start + '–' + end + ' with ' + f.staff + (f.frequency !== FREQUENCY[0] ? ' · repeats ' + f.frequency.toLowerCase() : '') });
+    guard.setToast({ status: 'success', title: 'Appointment scheduled', detail: fmtDate(f.date) + ' · ' + f.start + '–' + end + ' with ' + f.staff + (f.frequency !== FREQUENCY[0] ? ' · repeats ' + f.frequency.toLowerCase() : '') + (drafted ? ' · draft ' + drafted + ' started on the chart' : '') + (draftedSvc ? ' · draft ' + chosenSvc.name + ' added to Open Services' : '') });
     onClose();
   };
   return (
@@ -770,7 +807,9 @@ function ScheduleAppointmentOverlay({ client, onClose, onScheduled }) {
         )}
         <div className="appt-guest-list">{guests.map(g => (
           <span key={g.client_id} className="appt-guest"><Avatar name={g.name} size="M" /><span>{g.name}</span>
-            <button type="button" className="icon-btn" aria-label={'Remove ' + g.name} onClick={() => setGuests(x => x.filter(y => y !== g))}><Icon name="close" size={14} /></button>
+            {lockClient && g === client
+              ? <span className="appt-guest-lock" title="The client whose chart you are in stays on the appointment."><Icon name="lock" size={14} /><span className="sr-only">Active client, can’t be removed</span></span>
+              : <button type="button" className="icon-btn" aria-label={'Remove ' + g.name} onClick={() => setGuests(x => x.filter(y => y !== g))}><Icon name="close" size={14} /></button>}
           </span>
         ))}</div>
         {e('guests') && <div className="ff-error"><Icon name="warn" size={13} /> {e('guests')}</div>}
@@ -790,10 +829,67 @@ function ScheduleAppointmentOverlay({ client, onClose, onScheduled }) {
         <Field label="Room Number"><Dropdown value={f.room} options={rooms} placeholder={rooms.length ? 'Please select an option' : f.site ? 'No rooms at this site' : 'Choose a site first'} onChange={v => set('room', v)} /></Field>
         <Field label="Transportation" required={needTransport} error={e('transport')}><Dropdown value={f.transport} options={TRANSPORT} placeholder="Please select an option" onChange={v => set('transport', v)} invalid={!!e('transport')} /></Field>
       </div>
+      {!onScheduled && (
+        <React.Fragment>
+          <Field label="Service" hint="Optional. It only narrows the notes and billing you can use; the appointment doesn’t depend on it.">
+            <Dropdown id="appt-service" value={f.service || ''} menuMinWidth={340}
+              options={[{ value: '', label: 'No service' }].concat(svcOffered.map(o => ({ value: o.s.service_id, label: svcLabel(o.s), sub: svcSub(o.s) })))}
+              placeholder="No service" display={chosenSvc ? chosenSvc.name : 'No service'} onChange={pickService} />
+          </Field>
+          {f.service && (isWorkflow
+            ? (
+              <div className="appt-draft">
+                <Checkbox checked={!!f.draftSvc} onChange={v => set('draftSvc', v)} label={'Start ' + chosenSvc.name + ' as a draft'} />
+                <div className="chc-list-desc">It shows under Open Services and in your tasks, with no step done yet, so you can keep track of it.</div>
+              </div>
+            )
+            : svcDocs(f.service).length
+            ? (
+              <div className="appt-draft">
+                <Checkbox checked={!!f.draft} onChange={v => set('draft', v)} label="Start a draft note for this appointment" />
+                {f.draft && svcDocs(f.service).length > 1 && (
+                  <Field label="Note"><Dropdown value={f.draftDoc} options={svcDocs(f.service)} onChange={v => set('draftDoc', v)} /></Field>
+                )}
+              </div>
+            )
+            : <div className="chc-list-desc">This service has no note to draft.</div>)}
+          {anyDraft && <Checkbox checked={f.noShowDelete !== false} onChange={v => set('noShowDelete', v)} label="Delete draft if client is a no-show" />}
+        </React.Fragment>
+      )}
       <Checkbox checked={f.inRoom} onChange={v => set('inRoom', v)} label="Client in room" />
       <Field label="Comments"><TextArea value={f.comments} onChange={v => set('comments', v)} rows={2} placeholder="Comment" /></Field>
       <Checkbox checked={f.reminder} onChange={v => set('reminder', v)} label="Needs a reminder" />
       <Field label="Frequency"><Dropdown value={f.frequency} options={FREQUENCY} onChange={v => set('frequency', v)} /></Field>
     </Overlay>
   );
+}
+
+
+/* ---- Marking a no-show ------------------------------------------------------
+   An appointment booked with a draft (a note, or a workflow) can ask for that
+   draft to go if the client doesn't come. Only a draft nobody has touched is
+   deleted: a service with a step done, or a note signed, is real work. */
+function apptNoShow(a) {
+  a.completion_status = 'No Show'; a.outcome = 'No Show';
+  const gone = [];
+  if (a.delete_draft_on_no_show) {
+    if (a.draft_doc && getNoteDraft(a.client_id, a.draft_doc)) { clearNoteDraft(a.client_id, a.draft_doc); gone.push('draft ' + a.draft_doc); }
+    if (a.draft_instance_id) {
+      const inst = SB_STORE.get().instances.find(x => x.instance_id === a.draft_instance_id);
+      if (inst && inst.draft && inst.status === 'open') {
+        sbSetInstances(list => list.filter(x => x.instance_id !== inst.instance_id));
+        const sv = sbServiceById(inst.service_id); gone.push('draft ' + (sv ? sv.name : 'service'));
+      }
+    }
+  }
+  touchRecords();
+  return gone;
+}
+function ApptNoShowButton({ a }) {
+  const guard = useGuard();
+  if (a.completion_status !== 'Scheduled' || a.outcome || !a.appointment_id) return null;
+  return <button type="button" className="lnk" onClick={() => {
+    const gone = apptNoShow(a);
+    guard.setToast({ status: 'info', title: 'Marked as a no-show', detail: gone.length ? 'Deleted ' + gone.join(' and ') + '.' : (a.delete_draft_on_no_show ? 'No untouched draft was left to delete.' : 'Drafts, if any, were kept.') });
+  }}>Mark No-Show</button>;
 }

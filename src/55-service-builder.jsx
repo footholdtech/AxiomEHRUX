@@ -77,6 +77,8 @@ const SB_STORE = (() => {
       state = typeof next === 'function' ? next(state) : next;
       try { localStorage.setItem(SB_KEY, JSON.stringify(state)); } catch (e) {}
       subs.forEach(f => f());
+      /* An open service is a task (serviceNotifs), so the bell follows it. */
+      if (typeof touchNotifs === 'function') touchNotifs();
     },
     sub(f) { subs.add(f); return () => subs.delete(f); },
   };
@@ -116,8 +118,10 @@ const sbCodeLabel = c => {
   const k = SB_CODE[c.code_id];
   return (k ? k.code : c.code_id) + (c.modifiers.length ? '-' + c.modifiers.join('-') : '') + ' × ' + c.units;
 };
+/* One step is a rule set on a document: it governs what a note can use, its
+   code and who can pick it. Several steps are a workflow a clinician starts. */
 const sbStepsLabel = cfg => (cfg.steps.length > 1 ? 'Workflow · ' + cfg.steps.length + ' steps'
-  : cfg.steps.length ? 'Single ' + cfg.steps[0].kind.toLowerCase() : 'No steps yet');
+  : cfg.steps.length ? 'Document rule set' : 'No steps yet');
 const SB_STATUS = { active: ['Active', 'status-active'], draft: ['Draft', 'status-amber'], inactive: ['Inactive', 'status-neutral'] };
 const sbStatusBadge = st => { const x = SB_STATUS[st] || SB_STATUS.active; return <span className={'badge ' + x[1]}>{x[0]}</span>; };
 const sbTemplateName = (store, id) => { const t = (store.templates || []).find(x => x.template_id === id); return t ? t.name : null; };
@@ -353,7 +357,7 @@ function SbServicesTable({ store }) {
       <div className="table-wrap" ref={wrapRef}>
         <table className={'data-table cr-table sb-table sb-table--' + tier + (tier === 'full' ? ' pin-act' : '')}>
           <thead><tr>
-            <th>Service</th>{tier !== 'stack' && <th>Staff Complete</th>}
+            <th>Service</th>{tier !== 'stack' && <th>Type</th>}
             {tier === 'full' ? <React.Fragment><th>Programs</th><th>Roles</th></React.Fragment> : tier === 'compact' && <th>Programs and Roles</th>}
             {(tier === 'full' || tier === 'compact') && <th>Codes</th>}
             {tier !== 'stack' && <th>Version</th>}

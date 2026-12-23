@@ -479,41 +479,56 @@ function ClientPicker({ heading, clients, onPick, emptyText }) {
   );
 }
 
-function ModulePage({ slug }) {
+function ModulePage({ slug, svcId }) {
   const guard = useGuard();
+  useServices();
   const [q, setQ] = useState('');
   const searchRef = useRef(null);
-  const name = CLIENT_MODULES[slug] || 'Module';
+  /* `svcId`: a service picked in the left nav that the chart in context (or no
+     chart at all) can't start. Only clients it fits are listed. */
+  const svc = svcId ? sbServiceById(svcId) : null;
+  const svcCfg = svc ? (sbVersionAt(svc, TODAY_ISO) || sbLatest(svc)).config : null;
+  const fits = c => !svcCfg || sbEligibility(svcCfg, ME.id, c).ok;
+  const current = guard.client;
+  const why = svc && current ? sbEligibility(svcCfg, ME.id, current).fails.filter(f => f.key === 'client' || f.key === 'programs').map(f => f.text) : [];
+  const name = svc ? svc.name : CLIENT_MODULES[slug] || 'Module';
   /* Focus the search, but not with autoFocus — that scrolls the page down to
      the input on mount and hides the page header. */
   useEffect(() => { if (searchRef.current) searchRef.current.focus({ preventScroll: true }); }, [slug]);
 
-  const matches = c => !q || (c.name + ' ' + c.mrn + ' ' + c.client_id + ' ' + c.program).toLowerCase().indexOf(q.toLowerCase()) !== -1;
+  const matches = c => fits(c) && (!q || (c.name + ' ' + c.mrn + ' ' + c.client_id + ' ' + c.program).toLowerCase().indexOf(q.toLowerCase()) !== -1);
   const direct = CASELOAD.direct.filter(matches);
   const indirect = CASELOAD.indirect.filter(matches);
   /* The rest of the agency only appears when searched for, and opening one
      asks for a Client Access Request. */
   const others = q.trim() ? CLIENTS.filter(c => c.access && matches(c)) : [];
-  const open = c => guard.setClient(c.client_id, { to: '/chart/' + c.client_id + '/' + slug });
+  const open = c => guard.setClient(c.client_id, { to: '/chart/' + c.client_id + '/' + slug + (svc ? '/' + svcId : '') });
 
   return (
     <div className="page">
       {/* The nav's own trail: Documents › PHQ, Clients › Allergy. */}
-      <Breadcrumbs items={navTrail(name)} />
+      <Breadcrumbs items={svc ? [{ label: 'Clients', to: '/clients' }, { label: 'Services', to: '/module/services' }, { label: name }] : navTrail(name)} />
       <div className="page-head-row">
-        <div><h1 className="page-title">{name}</h1><div className="page-sub">No client selected</div></div>
+        <div><h1 className="page-title">{name}</h1><div className="page-sub">{svc && current ? 'Active client: ' + current.name : 'No client selected'}</div></div>
       </div>
-      <Panel title={`Select a Client to Open ${name}`}>
+      {svc && current && (
+        <div className="chc-note chc-note--warn" role="status"><Icon name="warn" size={15} />
+          <div><b>{name} isn’t available for your current active client.</b> {why.length ? why.join(' ') + ' ' : ''}Please select a new client.</div>
+        </div>
+      )}
+      <Panel title={svc ? `Select a Client to Start ${name}` : `Select a Client to Open ${name}`}>
         <div className="picker">
           <div className="picker-search">
             <Icon name="search" size={18} />
             <input ref={searchRef} value={q} onChange={e => setQ(e.target.value)}
-              placeholder={`Search your caseload to open ${name}…`} aria-label={'Search clients to open ' + name} />
+              placeholder={svc ? `Search clients who can start ${name}…` : `Search your caseload to open ${name}…`} aria-label={'Search clients to open ' + name} />
             {q && <button className="icon-btn" aria-label="Clear search" onClick={() => setQ('')}><Icon name="close" size={15} /></button>}
           </div>
-          <div className="picker-scope">Showing your assigned clients only — {CASELOAD.direct.length} direct, {CASELOAD.indirect.length} indirect.</div>
-          <ClientPicker heading="Direct Caseload" clients={direct} onPick={open} emptyText={`No direct-caseload clients match “${q}”.`} />
-          <ClientPicker heading="Indirect Caseload" clients={indirect} onPick={open} emptyText={`No indirect-caseload clients match “${q}”.`} />
+          <div className="picker-scope">{svc
+            ? `Showing only your assigned clients this service fits — ${CASELOAD.direct.filter(fits).length} direct, ${CASELOAD.indirect.filter(fits).length} indirect.`
+            : `Showing your assigned clients only — ${CASELOAD.direct.length} direct, ${CASELOAD.indirect.length} indirect.`}</div>
+          <ClientPicker heading="Direct Caseload" clients={direct} onPick={open} emptyText={svc && !q ? 'No direct-caseload clients can start this service.' : `No direct-caseload clients match “${q}”.`} />
+          <ClientPicker heading="Indirect Caseload" clients={indirect} onPick={open} emptyText={svc && !q ? 'No indirect-caseload clients can start this service.' : `No indirect-caseload clients match “${q}”.`} />
           {others.length > 0 && <ClientPicker heading="Outside Your Caseload · Access Request Needed" clients={others} onPick={open} emptyText="" />}
         </div>
       </Panel>

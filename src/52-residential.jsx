@@ -493,7 +493,7 @@ function WorklistPage({ wlId, cid }) {
   const client = CLIENT_BY_ID[cid];
   if (!wl || !entry || !client) return (
     <div className="page">
-      <Breadcrumbs items={[{ label: 'Residential', to: '/residential' }, { label: 'Worklist' }]} />
+      <Breadcrumbs items={[{ label: 'Clients', to: '/clients' }, { label: 'Residential', to: '/residential' }, { label: 'Worklist' }]} />
       <Panel title="Worklist Not Found">
         <div className="stub"><Icon name="info" size={20} /><div>This worklist has ended or isn’t open in this session. Worklists are kept in memory in the prototype, so a reload clears them.
           {' '}<button className="lnk" onClick={() => guard.go('/residential')}>Back to Residential</button></div></div>
@@ -577,7 +577,7 @@ function WorklistPage({ wlId, cid }) {
         pref={pref} setPref={setPref} slim={slim} onPick={c => go(c)} onFinish={finish} />
       <div className="wl-main">
         <div className="wl-crumbs">
-          <Breadcrumbs items={[{ label: 'Residential', to: '/residential' }, { label: wl.action + ' Worklist' }, { label: client.name }]} />
+          <Breadcrumbs items={[{ label: 'Clients', to: '/clients' }, { label: 'Residential', to: '/residential' }, { label: wl.action + ' Worklist' }, { label: client.name }]} />
         </div>
         <div className="wl-head"><ClientPageHeader client={client} /></div>
         <div className="wl-body">
@@ -689,7 +689,7 @@ function ResidentialPage() {
 
   return (
     <div className="page res">
-      <Breadcrumbs items={[{ label: 'Residential' }]} />
+      <Breadcrumbs items={[{ label: 'Clients', to: '/clients' }, { label: 'Residential' }]} />
       <div className="page-head-row">
         <div>
           <h1 className="page-title">Residential</h1>

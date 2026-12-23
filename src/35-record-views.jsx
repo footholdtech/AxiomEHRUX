@@ -297,7 +297,7 @@ function AppointmentsQV({ view, client, preview }) {
             <tr key={a.appointment_id}>
               <td><RecLink preview={preview} onOpen={open}>{fmtDate(a.date)}</RecLink></td>
               <td>{a.start_time ? noteTime('0000-00-00T' + a.start_time) : '—'}{a.duration_minutes ? <div className="cell-sub">{a.duration_minutes} min</div> : null}</td>
-              <td className="wrap">{a.appointment_reason || a.type || '—'}</td>
+              <td className="wrap">{a.appointment_reason || a.type || '—'}{a.service_id && sbServiceById(a.service_id) ? <div className="cell-sub">{sbServiceById(a.service_id).name}</div> : null}</td>
               <td>{a.staff_id === ME.id ? 'You' : sName(a.staff_id)}</td>
               <td className="wrap">{a.site_id ? siteName(a.site_id) : '—'}{a.place_of_service && <div className="cell-sub">{a.place_of_service}</div>}</td>
               <td>{a.meeting_type || '—'}</td>

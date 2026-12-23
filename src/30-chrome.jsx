@@ -36,10 +36,6 @@ const CLINICAL_FORMS = [
    in context rather than adopting one. */
 const NAV_SECTIONS = [
   { key: 'home', label: 'Home', icon: 'home', to: '/' },
-  /* A client page, like a module: it opens in the chart in context, or on
-     the client picker. Services group a client's workflows (an intake, a
-     discharge) with their steps and deadlines; see 56-services-staff.jsx. */
-  { key: 'services', label: 'Services', icon: 'uiTaskListLTR', module: 'Services' },
   {
     key: 'clients', label: 'Clients', icon: 'clients',
     categories: [
@@ -47,14 +43,25 @@ const NAV_SECTIONS = [
       /* Internal Notes is a client page of its own (AX2-10730), placed where
          the navigation IA puts it. */
       { label: 'Client Management', items: ['Internal Notes', 'Demographic', 'Enrollment History', 'Programs', 'Payor Assignment', 'Patient Assignment', 'Engagement', 'Closure'] },
+      /* Services nest under Clients as another kind of document: a drawer with
+         its own children, the way Notes sits under Documents. The children are
+         the services this role may start (sbNavServices), flat and
+         alphabetical, each a starting point. There is no stand-in item for
+         the chart's Services tab: it is a tab, and no other drawer holds a
+         link that duplicates a picker. See 56-services-staff.jsx. */
+      { label: 'Services', items: [], dynamic: 'services' },
     ],
-    links: ['Client List', 'Prospective Client Management'],
+    /* Foster Home, Inpatient Module and Residential work across many clients
+       but are still about clients, so they live here rather than on a rail of
+       their own. They follow Prospective Client Management, alphabetical
+       among themselves. They are program shells and never adopt a client. */
+    links: ['Client List', 'Prospective Client Management', 'Foster Home', 'Inpatient Module', 'Residential'],
   },
   {
     key: 'documents', label: 'Documents', icon: 'documents',
     categories: [
       { label: 'Assessments', items: ['ACE', 'AIMS', 'ASAM', 'AUDIT', 'CALOCUS', 'CANS', 'CINA', 'CIWA', 'COWS', 'GAD-7', 'LOCUS', 'PC-PTSD', 'PCL5', 'PHQ', 'PRAPARE', 'SDOH', 'Suicide Risk Screening', 'WHO - Assist', 'Psychosocial Assessment Note', 'Psychiatric Evaluation'] },
-      { label: 'Notes', items: ['Progress Note', 'Case Management Note', 'Care Coordination Note', 'Crisis Follow-Up Note', 'Engagement Session Note', 'Hospital Discharge Follow-Up', 'Peer Support Note', 'Residential Check-In', 'Therapy Note', 'Group Note', 'Nurse Progress Note', 'Inpatient Note', 'Dynamic Progress Notes', 'Psychotherapy Progress Note', 'Encounter Entry'] },
+      { label: 'Notes', items: ['Progress Note', 'Case Management Note', 'Care Coordination Note', 'Crisis Follow-Up Note', 'Engagement Session Note', 'Hospital Discharge Follow-Up', 'Peer Support Note', 'Residential Check-In', 'Therapy Note', 'Group Note', 'Nurse Progress Note', 'Inpatient Note', 'Dynamic Progress Notes', 'Psychotherapy Progress Note', 'Encounter Entry', 'CalWORKs 3-Month Checklist', 'CalWORKs 6-Month Checklist', 'CalWORKs Annual Checklist'] },
       { label: 'Plans', items: ['Service Plan', 'Dynamic Service Plan', 'Discharge Plan', 'Crisis Prevention Plan', 'Crisis Intervention Relapse Plan', 'Support & Safety Plan', 'WRAP Meeting'] },
     ],
     links: ['Clinical Forms Search', 'Other Forms', 'Scanned Documents'],
@@ -79,10 +86,6 @@ const NAV_SECTIONS = [
     links: ['Announcement Centre', 'Daily Extract', 'Data Import', 'Encounter Form Management', 'Group Editor', 'HR', 'Patient/Employee Restriction', 'Program Management', 'Service Plan Field Manager', 'Specific Security', 'Support', 'User Interface Options'],
   },
 ];
-
-/* The second rail section — `Landing Pages` in the component. Program shells,
-   not client modules, so they never take a client with them. */
-const NAV_LANDING = ['Foster Home', 'Inpatient Module', 'Residential'];
 
 /* ---- Where every destination lives -------------------------------
    One map from a nav label to its section, so every page can draw the same
@@ -150,7 +153,9 @@ const PAGE_INDEX = (() => {
     (s.categories || []).forEach(cat => cat.items.forEach(i => add(i, s.label + ' › ' + cat.label)));
     (s.links || []).forEach(l => add(l, s.label));
   });
-  NAV_LANDING.forEach(l => add(l, 'Landing Pages'));
+  /* The chart's Services tab has no nav item of its own, but is still a page
+     to search for. */
+  add('Services', 'Clients');
   return out;
 })();
 
@@ -671,7 +676,7 @@ function AttributesOverlay({ client, onClose }) {
         <Checkbox checked={checked} disabled={on} onChange={() => {}} ariaLabel={a.name} presentational />
         <span className="attrm-glyph"><AttrGlyph attr={a} /></span>
         <span className="attrmodal-opt-text">
-          <span className="attrmodal-opt-name">{a.name}<AttrFlag attr={a} /><AttrInfo attr={a} /></span>
+          <span className="attrmodal-opt-line"><span className="attrmodal-opt-name">{a.name}</span><AttrFlag attr={a} /><AttrInfo attr={a} /></span>
           {(why || on) && <span className="attrmodal-opt-why">{on ? 'On this chart' : why}</span>}
         </span>
       </div>
@@ -1393,6 +1398,7 @@ function ChartChrome() {
    own categories expand in place. Only leaves navigate. */
 function LeftNav({ open, navRef }) {
   const guard = useGuard();
+  useServices();  /* the Services drawer lists live services */
   const path = usePath();
   const [section, setSection] = useState(null);
   const [cats, setCats] = useState({});
@@ -1401,6 +1407,9 @@ function LeftNav({ open, navRef }) {
      does not close the rail — the clinician's own "keep navigation open"
      expectation applies to every click, not just this one. */
   useEffect(() => { if (!open) setSection(null); }, [open]);
+  /* Every drawer starts closed, every time its section opens. Nothing inside
+     a menu stays expanded from the last visit. */
+  useEffect(() => { setCats({}); }, [section]);
 
   /* Only the flyout — the category panel beside the rail — behaves like a
      transient overlay. The rail itself never auto-closes; it is scoped to
@@ -1446,14 +1455,6 @@ function LeftNav({ open, navRef }) {
             );
           })}
         </div>
-        <div className="leftnav-divider" />
-        <div className="ln-body ln-landing">
-          {NAV_LANDING.map(l => (
-            <button key={l} className="ln-item ln-item--plain" onClick={() => { setSection(null); guard.go('/' + slugify(l)); }}>
-              <span className="ln-label">{l}</span>
-            </button>
-          ))}
-        </div>
       </div>
 
       {current && (
@@ -1474,6 +1475,13 @@ function LeftNav({ open, navRef }) {
                     {cat.items.map(i => (
                       <button key={i} className="ln-fly-link ln-fly-link--nested" onClick={() => { setSection(null); openModule(i); }}>{i}</button>
                     ))}
+                    {cat.dynamic === 'services' && (
+                      <div className="ln-svc-list" role="group" aria-label="Start a service">
+                        {sbNavServices().map(sv => (
+                          <button key={sv.service_id} className="ln-fly-link ln-fly-link--nested" onClick={() => { setSection(null); sbNavStart(guard, sv); }}>{sv.name}</button>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
